@@ -1134,7 +1134,7 @@ function LegsSelector({ value, onChange, config }: { value: string; onChange: (v
   );
 }
 
-const BED_SIZES = ["90x190", "100x200", "120x200", "180x200", "200x200", "220x220"];
+const BED_SIZES = ["90x190", "100x200", "120x200", "160x200", "180x200", "200x200", "220x220"];
 
 function BedBuilder({ config, onUpdate, initial }: { config: any; onUpdate: BuilderUpdate; initial?: BuilderInitial }) {
   const { t } = useI18n();

@@ -39,8 +39,8 @@ export const DEFAULT_PRICING: PricingConfig = {
   // full handleEvery-cm of cabinet width (floor). Both editable on the Pricing page.
   cabinets: { perMeter: 54, handlePerUnit: 1.9, handleEvery: 45 },
   bed: {
-    wood:   { "90x190": 120, "100x200": 130, "120x200": 135, "180x200": 390, "200x200": 400, "220x220": 410 },
-    fabric: { "90x190": 125, "100x200": 135, "120x200": 140, "180x200": 420, "200x200": 430, "220x220": 450 },
+    wood:   { "90x190": 120, "100x200": 130, "120x200": 135, "160x200": 240, "180x200": 390, "200x200": 400, "220x220": 410 },
+    fabric: { "90x190": 125, "100x200": 135, "120x200": 140, "160x200": 250, "180x200": 420, "200x200": 430, "220x220": 450 },
   },
   sofa: { single: 115, double: 230, triple: 300, woodenSurcharge: 25 },
   curtains: { chiffon: 9, blackout: 9, combo: 12.5, roll: 15, motorBase: 50, motorPerMeter: 7.5 },
