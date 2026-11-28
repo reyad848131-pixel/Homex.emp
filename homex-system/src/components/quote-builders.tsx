@@ -596,10 +596,10 @@ function KitchenBuilder({ config, governorate, wilayat, onUpdate, initial }: { c
           <span className="text-xs font-mono-en font-bold">{length}</span>
         </div>
         <div className="flex items-center gap-2">
-          <input type="range" min={2} max={15} step={0.1} value={length}
+          <input type="range" min={2} max={30} step={0.1} value={length}
             onChange={(e) => setLength(parseFloat(e.target.value))}
             className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-900" />
-          <NumField value={length} onChange={setLength} min={2} max={15}
+          <NumField value={length} onChange={setLength} min={2} max={30}
             className="w-16 border border-gray-200 rounded px-2 py-1.5 text-sm font-mono-en text-center" />
         </div>
         <div className="mt-2 text-center py-2 bg-gray-50 rounded border border-gray-100">
