@@ -5,6 +5,7 @@ import { settingsAccessIds, canAccessSettings } from "@/lib/settings-access";
 import { pricingEditorIds, canManagePricing } from "@/lib/pricing-access";
 import { catalogAccessIds, canManageCatalog } from "@/lib/catalog-access";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
+import { canManageEmployees } from "@/lib/employees-access";
 import { Sidebar } from "@/components/sidebar";
 import { NotificationBell } from "@/components/notification-bell";
 import { DashboardContent } from "@/components/dashboard-content";
@@ -31,12 +32,13 @@ export default async function DashboardLayout({
   const catalogAccess = canManageCatalog(su.civilId, su.id, catalogEditors);
   const foremanEditors = await foremanAccessIds().catch(() => [] as string[]);
   const foremanAccess = canAccessForeman(su.civilId, su.id, foremanEditors);
+  const employeesAccess = canManageEmployees(su.civilId);
 
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">
         <SessionGuard />
-        <Sidebar user={session.user as any} permissions={permissions} canAccessSettings={settingsAccess} canManagePricing={pricingAccess} canManageCatalog={catalogAccess} canAccessForeman={foremanAccess} />
+        <Sidebar user={session.user as any} permissions={permissions} canAccessSettings={settingsAccess} canManagePricing={pricingAccess} canManageCatalog={catalogAccess} canAccessForeman={foremanAccess} canManageEmployees={employeesAccess} />
         <DashboardContent>
           {/* The ☰ toggle collapses/expands the sidebar on every screen size. */}
           <div className="flex items-center gap-3 mb-4 no-print">

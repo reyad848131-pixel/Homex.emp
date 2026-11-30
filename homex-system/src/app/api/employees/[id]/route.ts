@@ -6,6 +6,7 @@ import { parseBody, employeeUpdateSchema } from "@/lib/schemas";
 import { getAllRoles } from "@/lib/permissions";
 import { normalizeCredential } from "@/lib/login-guard";
 import { passwordError } from "@/lib/password";
+import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
 
 export async function PATCH(
@@ -17,8 +18,9 @@ export async function PATCH(
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const user = session.user as any;
-    if (user.role !== "admin" && user.role !== "ceo") {
-      return NextResponse.json({ error: "Admin only" }, { status: 403 });
+    // Editing users (role, status, password) is owner-only (Riyad / Salim).
+    if (!canManageEmployees(user.civilId)) {
+      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
     }
 
     const { id } = await params;

@@ -5,6 +5,7 @@ import { logAction } from "@/lib/audit";
 import { parseBody, employeeCreateSchema } from "@/lib/schemas";
 import { getAllRoles } from "@/lib/permissions";
 import { normalizeCredential } from "@/lib/login-guard";
+import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
 
 export async function GET() {
@@ -39,8 +40,9 @@ export async function POST(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const user = session.user as any;
-    if (user.role !== "admin" && user.role !== "ceo") {
-      return NextResponse.json({ error: "Admin only" }, { status: 403 });
+    // Creating users is owner-only (Riyad / Salim), not every admin.
+    if (!canManageEmployees(user.civilId)) {
+      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
     }
 
     const parsed = parseBody(employeeCreateSchema, await req.json());

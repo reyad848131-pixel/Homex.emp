@@ -58,6 +58,7 @@ interface SidebarProps {
   canManagePricing?: boolean;
   canManageCatalog?: boolean;
   canAccessForeman?: boolean;
+  canManageEmployees?: boolean;
   // Permission keys the current user's role grants. Menu items with a `perm`
   // are shown only when that permission is present (dashboard has none — always
   // visible). Falls back to showing everything if not provided.
@@ -98,7 +99,7 @@ const allItems: Array<{ href: string; labelKey: TranslationKey; icon: any; perm?
   { href: "/owner-audit", labelKey: "ownerAudit", icon: ShieldCheck },
 ];
 
-export function Sidebar({ user, permissions, canAccessSettings, canManagePricing, canManageCatalog, canAccessForeman }: SidebarProps) {
+export function Sidebar({ user, permissions, canAccessSettings, canManagePricing, canManageCatalog, canAccessForeman, canManageEmployees }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { collapsed, mobileOpen, setMobileOpen } = useSidebar();
@@ -133,6 +134,7 @@ export function Sidebar({ user, permissions, canAccessSettings, canManagePricing
    .filter((it) => it.href !== "/pricing" || canManagePricing)
    .filter((it) => it.href !== "/catalog" || canManageCatalog)
    .filter((it) => it.href !== "/foreman" || canAccessForeman)
+   .filter((it) => it.href !== "/employees" || canManageEmployees)
    // The owner-audit page is private to the owner (civil id 2016).
    .filter((it) => it.href !== "/owner-audit" || user.civilId === "2016");
 

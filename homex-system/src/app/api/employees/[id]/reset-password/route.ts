@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { normalizeCredential } from "@/lib/text";
 import { SHORT_PWD_CIVIL_IDS } from "@/lib/password";
+import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
 
 // Admin-only single-employee password reset: sets the password to the default
@@ -18,8 +19,8 @@ export async function POST(
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
-    if (user.role !== "admin" && user.role !== "ceo") {
-      return NextResponse.json({ error: "Admin only" }, { status: 403 });
+    if (!canManageEmployees(user.civilId)) {
+      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
     }
 
     const { id } = await params;

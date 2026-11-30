@@ -3,11 +3,14 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { getSettings, setSetting } from "@/lib/settings";
-import { getAllRoles, getRolePermissions, ASSIGNABLE_PERMISSIONS, PERMISSION_LABELS, SYSTEM_ROLES, CUSTOM_ROLES_KEY, type RoleDef, type Permission } from "@/lib/permissions";
+import { getAllRoles, ASSIGNABLE_PERMISSIONS, PERMISSION_LABELS, SYSTEM_ROLES, CUSTOM_ROLES_KEY, type RoleDef, type Permission } from "@/lib/permissions";
+import { canManageEmployees } from "@/lib/employees-access";
 
 // Only users whose role grants the "employees" permission may manage roles.
-async function canManage(role: string): Promise<boolean> {
-  return (await getRolePermissions(role)).includes("employees");
+// Only the two owners (Riyad / Salim) may create, edit or delete roles and
+// their permissions — not every admin/manager.
+function canManage(civilId: string): boolean {
+  return canManageEmployees(civilId);
 }
 
 export async function GET() {
@@ -15,7 +18,7 @@ export async function GET() {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
-    if (!(await canManage(user.role))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!canManage(user.civilId)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const permissions = ASSIGNABLE_PERMISSIONS.map((key) => ({ key, label: PERMISSION_LABELS[key] }));
     return NextResponse.json({ roles: await getAllRoles(), permissions });
@@ -30,7 +33,7 @@ export async function POST(req: NextRequest) {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
-    if (!(await canManage(user.role))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!canManage(user.civilId)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
     const label = typeof body.label === "string" ? body.label.trim() : "";
@@ -69,7 +72,7 @@ export async function DELETE(req: NextRequest) {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
-    if (!(await canManage(user.role))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!canManage(user.civilId)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const key = new URL(req.url).searchParams.get("key") || "";
     if (SYSTEM_ROLES.some((r) => r.key === key)) {

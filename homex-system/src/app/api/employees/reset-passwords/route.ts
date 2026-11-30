@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
+import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
 
 // Admin-only one-click reset: sets every OTHER employee's password to the
@@ -13,8 +14,8 @@ export async function POST() {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
-    if (user.role !== "admin" && user.role !== "ceo") {
-      return NextResponse.json({ error: "Admin only" }, { status: 403 });
+    if (!canManageEmployees(user.civilId)) {
+      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
     }
 
     const employees = await prisma.employee.findMany({
