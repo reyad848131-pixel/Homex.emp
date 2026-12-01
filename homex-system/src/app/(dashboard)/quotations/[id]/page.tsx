@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { getRolePermissions } from "@/lib/permissions";
 import { applyQuoteLocation } from "@/lib/quote-location";
+import { quoteDeleteEditorIds, canDeleteQuotes } from "@/lib/quote-delete-access";
 import QuoteDetailClient from "./quote-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
   // anyone granted the invoices/payments permission (e.g. an accountant), even
   // after the contract locks.
   const canManageMoney = privileged || perms.includes("invoices") || perms.includes("payments");
+  // Who may delete this quotation: base roles + employees designated in Settings.
+  const canDelete = user ? canDeleteQuotes(user.role, user.id, await quoteDeleteEditorIds()) : false;
 
   let quotation = user && canViewQuotes
     ? await prisma.quotation.findFirst({
@@ -62,6 +65,7 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
       initialSelfApprove={settings.allow_self_approve !== "false"}
       initialMe={user ? { id: user.id, role: user.role } : null}
       initialCanManageMoney={canManageMoney}
+      initialCanDelete={canDelete}
       initialWaTemplate={settings.wa_template_quote || ""}
       initialWaPdf={settings.wa_template_pdf || ""}
       initialCompany={{ name: settings.company_name || "", phone: settings.company_phone || "" }}

@@ -96,6 +96,7 @@ export default function QuoteDetailClient({
   initialSelfApprove,
   initialMe,
   initialCanManageMoney = false,
+  initialCanDelete = false,
   initialWaTemplate = "",
   initialWaPdf = "",
   initialCompany = { name: "", phone: "" },
@@ -106,6 +107,7 @@ export default function QuoteDetailClient({
   initialSelfApprove: boolean;
   initialMe: { id: string; role: string } | null;
   initialCanManageMoney?: boolean;
+  initialCanDelete?: boolean;
   initialWaTemplate?: string;
   initialWaPdf?: string;
   initialCompany?: { name: string; phone: string };
@@ -466,8 +468,9 @@ export default function QuoteDetailClient({
   // accepted) only managers may record payments or issue invoices; before lock
   // the quote owner may too.
   const isManager = me?.role === "admin" || me?.role === "manager" || me?.role === "ceo";
-  // Who may delete a quotation from inside it: managers/owners + accountants.
-  const canDeleteQuote = isManager || me?.role === "accountant";
+  // Who may delete a quotation from inside it — decided server-side from the base
+  // roles plus employees designated in Settings.
+  const canDeleteQuote = initialCanDelete;
   const isOwner = me?.id === q.employee.id;
   const quoteLocked = !!q.invoice || q.payments.length > 0 || q.status === "accepted" || !!q.signedAt;
   // Managers and permission-holders (e.g. accountant) can manage money even

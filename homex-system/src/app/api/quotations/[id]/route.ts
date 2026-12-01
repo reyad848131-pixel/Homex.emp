@@ -9,6 +9,7 @@ import { roundMoney } from "@/lib/utils";
 import { getSetting, getSettings } from "@/lib/settings";
 import { isFinanciallyLocked, newTotalBelowPaid, canSetStatus } from "@/lib/quote-rules";
 import { userCan, ownScopedOnly } from "@/lib/permissions";
+import { quoteDeleteEditorIds, canDeleteQuotes } from "@/lib/quote-delete-access";
 import { priceEditorIds, canEditPrice, hasPriceOverride } from "@/lib/price-permission";
 import { applyQuoteLocation } from "@/lib/quote-location";
 
@@ -485,13 +486,13 @@ export async function DELETE(
     });
     if (!quotation) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    // Deleting a quotation is a privileged, authorised action: only managers,
-    // admins, CEO (owners included) and accountants may delete — NOT regular
-    // staff, not even their own quotes. This is the "لا أحد يحذف إلا بإذن" rule.
-    const canDelete = ["admin", "ceo", "manager", "accountant"].includes(user.role);
-    if (!canDelete) {
+    // Deleting a quotation is a privileged action: base roles (managers / admins /
+    // CEO / accountants, owners included) plus any employee designated in
+    // Settings. Everyone else is refused — "لا أحد يحذف إلا بإذن".
+    const deleteEditors = await quoteDeleteEditorIds();
+    if (!canDeleteQuotes(user.role, user.id, deleteEditors)) {
       return NextResponse.json(
-        { error: "حذف العروض مخصّص للمدراء والمحاسبين فقط", code: "not_allowed" },
+        { error: "ليس لديك صلاحية حذف العروض", code: "not_allowed" },
         { status: 403 }
       );
     }
