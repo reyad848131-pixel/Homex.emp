@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Settings, Save, Building2, Download, Database, FileSpreadsheet, ScrollText, Upload, Trash2, ImageIcon, ShieldCheck, Smartphone, MessageCircle } from "lucide-react";
+import { Settings, Save, Building2, Download, Database, FileSpreadsheet, ScrollText, Upload, Trash2, ImageIcon, ShieldCheck, Smartphone, MessageCircle, Menu, ChevronUp, ChevronDown } from "lucide-react";
+import { NAV_ITEMS, MENU_PROTECTED } from "@/components/sidebar";
 import { DEFAULT_WA_QUOTE, DEFAULT_WA_PDF, DEFAULT_WA_DELIVERY, DEFAULT_WA_COMPLETED, DEFAULT_WA_READY, DEFAULT_WA_DELIVERED } from "@/lib/wa";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AppIconEditor } from "@/components/app-icon-editor";
 
@@ -130,6 +131,8 @@ export default function SettingsClient() {
           {saving ? t("savingText") : saved ? t("savedMsg") : t("saveChangesBtn")}
         </button>
       </div>
+
+      <MenuCustomizer settings={settings} setSettings={setSettings} />
 
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-6 mb-6">
         <h2 className="text-base font-bold mb-4 flex items-center gap-2">
@@ -733,6 +736,75 @@ export default function SettingsClient() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ─────────────── Sidebar menu customization (hide + reorder) ─────────────── */
+function MenuCustomizer({ settings, setSettings }: { settings: Record<string, string>; setSettings: React.Dispatch<React.SetStateAction<Record<string, string>>> }) {
+  const { t } = useI18n();
+  const parse = (raw: string | undefined): string[] => {
+    if (!raw) return [];
+    try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter((x) => typeof x === "string") : []; } catch { return []; }
+  };
+  const savedOrder = parse(settings.menu_order);
+  const hidden = new Set(parse(settings.menu_hidden));
+
+  // Full ordered list: saved order first, then remaining items in default order.
+  const ordered: { href: string; labelKey: TranslationKey }[] = [];
+  const seen = new Set<string>();
+  for (const h of savedOrder) {
+    const it = NAV_ITEMS.find((n) => n.href === h);
+    if (it && !seen.has(h)) { ordered.push(it); seen.add(h); }
+  }
+  for (const it of NAV_ITEMS) if (!seen.has(it.href)) ordered.push(it);
+
+  const commit = (newOrder: string[], newHidden: Set<string>) => {
+    setSettings((prev) => ({ ...prev, menu_order: JSON.stringify(newOrder), menu_hidden: JSON.stringify([...newHidden]) }));
+  };
+  const move = (i: number, dir: -1 | 1) => {
+    const arr = ordered.map((o) => o.href);
+    const j = i + dir;
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    commit(arr, hidden);
+  };
+  const toggleHide = (href: string) => {
+    if (MENU_PROTECTED.has(href)) return;
+    const nh = new Set(hidden);
+    if (nh.has(href)) nh.delete(href); else nh.add(href);
+    commit(ordered.map((o) => o.href), nh);
+  };
+
+  return (
+    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-6 mb-6">
+      <h2 className="text-base font-bold mb-1 flex items-center gap-2">
+        <Menu className="w-4 h-4 text-gray-400" /> تخصيص القائمة الجانبية
+      </h2>
+      <p className="text-xs text-gray-500 mb-4">أخفِ العناصر التي لا تحتاجها، وأعِد ترتيبها بالأسهم. (يطبّق على الجميع — لا تنسَ الضغط على «حفظ» بالأعلى)</p>
+      <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+        {ordered.map((it, i) => {
+          const isHidden = hidden.has(it.href);
+          const prot = MENU_PROTECTED.has(it.href);
+          return (
+            <li key={it.href} className={cn("flex items-center gap-2 py-2", isHidden && "opacity-50")}>
+              <div className="flex flex-col">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="text-gray-400 hover:text-gray-900 disabled:opacity-20 leading-none"><ChevronUp className="w-4 h-4" /></button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === ordered.length - 1} className="text-gray-400 hover:text-gray-900 disabled:opacity-20 leading-none"><ChevronDown className="w-4 h-4" /></button>
+              </div>
+              <span className="flex-1 text-sm font-semibold">{t(it.labelKey)}</span>
+              {prot ? (
+                <span className="text-[11px] text-gray-400">ثابت</span>
+              ) : (
+                <button type="button" onClick={() => toggleHide(it.href)}
+                  className={cn("text-xs font-bold px-2.5 py-1 rounded border transition-colors", isHidden ? "border-gray-200 text-gray-400 bg-gray-50 dark:bg-gray-700" : "border-green-200 text-green-600 bg-green-50")}>
+                  {isHidden ? "مخفي" : "ظاهر"}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

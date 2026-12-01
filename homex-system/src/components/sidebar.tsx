@@ -59,6 +59,9 @@ interface SidebarProps {
   canManageCatalog?: boolean;
   canAccessForeman?: boolean;
   canManageEmployees?: boolean;
+  // Company-wide menu customization from Settings (hidden hrefs + custom order).
+  menuHidden?: string[];
+  menuOrder?: string[];
   // Permission keys the current user's role grants. Menu items with a `perm`
   // are shown only when that permission is present (dashboard has none — always
   // visible). Falls back to showing everything if not provided.
@@ -99,7 +102,14 @@ const allItems: Array<{ href: string; labelKey: TranslationKey; icon: any; perm?
   { href: "/owner-audit", labelKey: "ownerAudit", icon: ShieldCheck },
 ];
 
-export function Sidebar({ user, permissions, canAccessSettings, canManagePricing, canManageCatalog, canAccessForeman, canManageEmployees }: SidebarProps) {
+// Items that can never be hidden/reordered away (always reachable) — the
+// dashboard and Settings itself (so the customization can always be undone).
+export const MENU_PROTECTED = new Set(["/", "/settings"]);
+
+// Lightweight list for the Settings "customize menu" UI (no icon components).
+export const NAV_ITEMS: { href: string; labelKey: TranslationKey }[] = allItems.map((i) => ({ href: i.href, labelKey: i.labelKey }));
+
+export function Sidebar({ user, permissions, canAccessSettings, canManagePricing, canManageCatalog, canAccessForeman, canManageEmployees, menuHidden, menuOrder }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { collapsed, mobileOpen, setMobileOpen } = useSidebar();
@@ -138,6 +148,16 @@ export function Sidebar({ user, permissions, canAccessSettings, canManagePricing
    // The owner-audit page is private to the owner (civil id 2016).
    .filter((it) => it.href !== "/owner-audit" || user.civilId === "2016");
 
+  // Company-wide customization (set in Settings): hide chosen items and apply a
+  // custom order. Protected items (dashboard, Settings) are never hidden so the
+  // menu can always be restored.
+  const hiddenSet = new Set((menuHidden || []).filter((h) => !MENU_PROTECTED.has(h)));
+  let orderedItems = items.filter((it) => !hiddenSet.has(it.href));
+  if (menuOrder && menuOrder.length) {
+    const idx = new Map(menuOrder.map((h, i) => [h, i] as const));
+    orderedItems = [...orderedItems].sort((a, b) => (idx.get(a.href) ?? 999) - (idx.get(b.href) ?? 999));
+  }
+
   const content = (
     <>
       <div className="p-5 border-b border-gray-200 dark:border-gray-700 shrink-0">
@@ -166,7 +186,7 @@ export function Sidebar({ user, permissions, canAccessSettings, canManagePricing
             and jumps to the scanned project. Available to every user. */}
         <BarcodeScanner className="flex items-center gap-3 w-full px-3 py-2.5 mb-1 rounded text-sm font-semibold bg-teal-600 text-white hover:bg-teal-700 transition-colors" />
 
-        {items.map((item) => {
+        {orderedItems.map((item) => {
           const isActive = pathname === item.href ||
             (item.href !== "/" && pathname.startsWith(item.href));
           return (

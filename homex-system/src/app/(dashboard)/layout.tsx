@@ -6,6 +6,7 @@ import { pricingEditorIds, canManagePricing } from "@/lib/pricing-access";
 import { catalogAccessIds, canManageCatalog } from "@/lib/catalog-access";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { canManageEmployees } from "@/lib/employees-access";
+import { getSettings } from "@/lib/settings";
 import { Sidebar } from "@/components/sidebar";
 import { NotificationBell } from "@/components/notification-bell";
 import { DashboardContent } from "@/components/dashboard-content";
@@ -34,11 +35,20 @@ export default async function DashboardLayout({
   const foremanAccess = canAccessForeman(su.civilId, su.id, foremanEditors);
   const employeesAccess = canManageEmployees(su.civilId);
 
+  // Company-wide sidebar customization (hidden items + order), set in Settings.
+  const allSettings = await getSettings().catch(() => ({} as Record<string, string>));
+  const parseList = (raw: string | undefined): string[] => {
+    if (!raw) return [];
+    try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter((x) => typeof x === "string") : []; } catch { return []; }
+  };
+  const menuHidden = parseList(allSettings.menu_hidden);
+  const menuOrder = parseList(allSettings.menu_order);
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">
         <SessionGuard />
-        <Sidebar user={session.user as any} permissions={permissions} canAccessSettings={settingsAccess} canManagePricing={pricingAccess} canManageCatalog={catalogAccess} canAccessForeman={foremanAccess} canManageEmployees={employeesAccess} />
+        <Sidebar user={session.user as any} permissions={permissions} canAccessSettings={settingsAccess} canManagePricing={pricingAccess} canManageCatalog={catalogAccess} canAccessForeman={foremanAccess} canManageEmployees={employeesAccess} menuHidden={menuHidden} menuOrder={menuOrder} />
         <DashboardContent>
           {/* The ☰ toggle collapses/expands the sidebar on every screen size. */}
           <div className="flex items-center gap-3 mb-4 no-print">
