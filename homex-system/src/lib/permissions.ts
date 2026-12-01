@@ -90,6 +90,10 @@ export const SYSTEM_ROLES: RoleDef[] = [
     permissions: ["quotes", "quotes_create", "view_all_quotes", "approve", "payments", "invoices", "edit_locked", "work_orders", "workers", "deliveries", "photography", "financials", "reports", "customers", "trash", "purchasing"],
   },
   { key: "sales", label: "مبيعات", system: true, permissions: ["quotes", "quotes_create", "customers", "payments", "financials"] },
+  // Foreman: the sales abilities PLUS the workers list (العمّال). Holders also
+  // get the Foreman console (board + attendance) automatically — foremanAccessIds()
+  // injects every employee carrying this role, so no Settings step is needed.
+  { key: "foreman", label: "فورمن", system: true, permissions: ["quotes", "quotes_create", "customers", "payments", "financials", "workers"] },
   // Accountant: full financial visibility + creates/edits quotations, records
   // payments, issues invoices, and runs the work board & delivery schedules.
   // No settings / employees / pricing (categories).

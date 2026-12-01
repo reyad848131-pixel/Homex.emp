@@ -22,6 +22,7 @@ const ROLE_KEYS: Record<string, TranslationKey> = {
   admin: "roleAdmin",
   manager: "roleManager",
   sales: "roleSales",
+  foreman: "roleForeman",
   accountant: "roleAccountant",
   driver: "roleDriver",
   photographer: "rolePhotographer",

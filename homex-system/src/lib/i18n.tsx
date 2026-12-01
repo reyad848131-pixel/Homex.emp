@@ -479,6 +479,7 @@ const translations = {
   roleAdmin: { ar: "مدير النظام", en: "System Admin" },
   roleManager: { ar: "مدير", en: "Manager" },
   roleSales: { ar: "مبيعات", en: "Sales" },
+  roleForeman: { ar: "فورمن", en: "Foreman" },
   roleAccountant: { ar: "محاسب", en: "Accountant" },
   roleDriver: { ar: "سائق", en: "Driver" },
   rolePhotographer: { ar: "مصوّر", en: "Photographer" },
