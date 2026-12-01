@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ShoppingBag, Plus, Trash2, Search, Loader2, Send, Power, Clock3, Minus, Wallet, FileText, X, ChevronLeft, Mail, MessageCircle } from "lucide-react";
+import { ShoppingBag, Plus, Trash2, Search, Loader2, Send, Power, Clock3, Minus, Wallet, FileText, X, ChevronLeft, Mail, MessageCircle, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
@@ -368,6 +368,7 @@ function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: ()
   const toast = useToast();
   const [form, setForm] = useState({ name: "", phone: "", email: "", category: "" });
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<Supplier | null>(null);
 
   const add = async () => {
     if (!form.name.trim() || !form.phone.trim()) return;
@@ -411,6 +412,7 @@ function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: ()
                   <a href={`mailto:${s.email}`} title={t("pcContactEmail")}
                     className="p-1.5 rounded border border-blue-200 text-blue-600 hover:bg-blue-50"><Mail className="w-3.5 h-3.5" /></a>
                 )}
+                <button onClick={() => setEditing(s)} title={t("edit")} className="p-1.5 rounded border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-700"><Pencil className="w-3.5 h-3.5" /></button>
                 <button onClick={() => toggle(s)} className="p-1.5 rounded border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-700"><Power className="w-3.5 h-3.5" /></button>
                 <button onClick={() => del(s.id)} className="p-1.5 rounded border border-red-200 text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
@@ -418,6 +420,61 @@ function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: ()
           ))}
         </div>
       )}
+      {editing && <SupplierEditModal supplier={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+    </div>
+  );
+}
+
+function SupplierEditModal({ supplier, onClose, onSaved }: { supplier: Supplier; onClose: () => void; onSaved: () => void }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [name, setName] = useState(supplier.name);
+  const [phone, setPhone] = useState(supplier.phone);
+  const [email, setEmail] = useState(supplier.email || "");
+  const [category, setCategory] = useState(supplier.category || "");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (!name.trim() || !phone.trim()) { toast.error(t("saveFailed")); return; }
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/suppliers/${supplier.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, email, category }),
+      });
+      if (res.ok) onSaved();
+      else { const d = await res.json().catch(() => ({})); toast.error(d.error || t("saveFailed")); }
+    } catch { toast.error(t("serverConnectionError")); }
+    setSaving(false);
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+      <div className="bg-white dark:bg-gray-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold">{t("edit")} — {supplier.name}</h3>
+          <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("pcSupplierName")}</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} className="field" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("pcSupplierPhone")}</label>
+          <input value={phone} onChange={(e) => setPhone(normalizePhone(e.target.value).slice(0, 8))} inputMode="numeric" maxLength={8} dir="ltr" className="field font-mono-en" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("pcSupplierEmail")}</label>
+          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" dir="ltr" className="field font-mono-en" />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("pcSupplierCategory")}</label>
+          <input value={category} onChange={(e) => setCategory(e.target.value)} className="field" />
+        </div>
+        <button onClick={save} disabled={saving} className="w-full font-bold py-3 rounded-lg text-sm text-white bg-gray-900 dark:bg-gray-700 disabled:opacity-50">
+          {saving ? "جارٍ الحفظ…" : t("save")}
+        </button>
+      </div>
     </div>
   );
 }
