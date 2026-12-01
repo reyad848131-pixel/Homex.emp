@@ -645,7 +645,7 @@ export default function QuoteDetailClient({
             {canDeleteQuote && !q.invoice && (
               <button onClick={() => { setDeleteReason(""); setShowDeleteModal(true); }}
                 className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded text-sm font-bold hover:bg-red-50">
-                <Trash2 className="w-4 h-4" /> حذف الكوتيشن
+                <Trash2 className="w-4 h-4" /> {t("qdDeleteBtn")}
               </button>
             )}
           </div>
@@ -654,21 +654,21 @@ export default function QuoteDetailClient({
         {showDeleteModal && (
           <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !deleting && setShowDeleteModal(false)}>
             <div className="bg-white dark:bg-gray-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-lg font-bold flex items-center gap-2 text-red-600"><Trash2 className="w-5 h-5" /> حذف الكوتيشن</h3>
+              <h3 className="text-lg font-bold flex items-center gap-2 text-red-600"><Trash2 className="w-5 h-5" /> {t("qdDeleteBtn")}</h3>
               {q.payments.length > 0 && (
                 <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 px-3 py-2.5 text-sm font-semibold">
-                  ⚠️ هذا العرض فيه {q.payments.length} دفعة مسجّلة — حذفه ينقلها (مع العرض) إلى المحذوفات ويؤثر على التقارير المالية حتى ترجعه.
+                  {t("qdPaymentsWarnA")}{q.payments.length}{t("qdPaymentsWarnB")}
                 </div>
               )}
-              <p className="text-sm text-gray-600 dark:text-gray-300">ينتقل الكوتيشن إلى المحذوفات (يمكن استرجاعه لاحقًا). متأكد من الحذف؟</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">{t("qdDeleteConfirmLine")}</p>
               <div>
-                <label className="block text-sm font-semibold text-gray-600 mb-1">سبب الحذف <span className="text-gray-400 font-normal">(اختياري — يُسجّل)</span></label>
-                <textarea value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={2} className="field-textarea w-full" placeholder="مثال: نسخة مكررة / أُلغي الطلب..." />
+                <label className="block text-sm font-semibold text-gray-600 mb-1">{t("qdDeleteReasonLabel")} <span className="text-gray-400 font-normal">({t("qdOptionalLogged")})</span></label>
+                <textarea value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={2} className="field-textarea w-full" placeholder={t("qdDeleteReasonPh")} />
               </div>
               <div className="flex gap-2 pt-1">
-                <button onClick={() => setShowDeleteModal(false)} disabled={deleting} className="flex-1 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 disabled:opacity-50">إلغاء</button>
+                <button onClick={() => setShowDeleteModal(false)} disabled={deleting} className="flex-1 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 disabled:opacity-50">{t("cancel")}</button>
                 <button onClick={handleDelete} disabled={deleting} className="flex-1 py-2.5 rounded-lg bg-red-600 text-white text-sm font-bold hover:bg-red-700 disabled:opacity-50 flex items-center justify-center gap-2">
-                  {deleting ? <Clock className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} تأكيد الحذف
+                  {deleting ? <Clock className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} {t("qdConfirmDelete")}
                 </button>
               </div>
             </div>
