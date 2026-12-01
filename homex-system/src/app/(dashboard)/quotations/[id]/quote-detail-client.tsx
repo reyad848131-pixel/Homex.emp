@@ -642,7 +642,7 @@ export default function QuoteDetailClient({
                 {t("invoice")} {q.invoice.invoiceNumber}
               </a>
             )}
-            {canDeleteQuote && !q.invoice && q.payments.length === 0 && (
+            {canDeleteQuote && !q.invoice && (
               <button onClick={() => { setDeleteReason(""); setShowDeleteModal(true); }}
                 className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded text-sm font-bold hover:bg-red-50">
                 <Trash2 className="w-4 h-4" /> حذف الكوتيشن
@@ -655,6 +655,11 @@ export default function QuoteDetailClient({
           <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !deleting && setShowDeleteModal(false)}>
             <div className="bg-white dark:bg-gray-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
               <h3 className="text-lg font-bold flex items-center gap-2 text-red-600"><Trash2 className="w-5 h-5" /> حذف الكوتيشن</h3>
+              {q.payments.length > 0 && (
+                <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 px-3 py-2.5 text-sm font-semibold">
+                  ⚠️ هذا العرض فيه {q.payments.length} دفعة مسجّلة — حذفه ينقلها (مع العرض) إلى المحذوفات ويؤثر على التقارير المالية حتى ترجعه.
+                </div>
+              )}
               <p className="text-sm text-gray-600 dark:text-gray-300">ينتقل الكوتيشن إلى المحذوفات (يمكن استرجاعه لاحقًا). متأكد من الحذف؟</p>
               <div>
                 <label className="block text-sm font-semibold text-gray-600 mb-1">سبب الحذف <span className="text-gray-400 font-normal">(اختياري — يُسجّل)</span></label>

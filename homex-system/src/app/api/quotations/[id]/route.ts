@@ -497,12 +497,14 @@ export async function DELETE(
       );
     }
 
-    // Actual money records (an invoice or recorded payments) block deletion for
-    // everyone — removing them would break financial history.
-    const hasMoney = !!quotation.invoice || (quotation._count?.payments ?? 0) > 0;
-    if (hasMoney) {
+    // A formal invoice locks the quote — removing it would break invoice records
+    // / numbering. Recorded advance payments no longer block deletion: an
+    // authorised deleter may remove an accepted order (e.g. off the work board),
+    // which soft-deletes it and its payments to Trash (recoverable), with a clear
+    // warning shown in the UI first.
+    if (quotation.invoice) {
       return NextResponse.json(
-        { error: "لا يمكن حذف عرض له فاتورة أو دفعات مسجّلة", code: "locked" },
+        { error: "لا يمكن حذف عرض صدرت له فاتورة — ألغِ الفاتورة أولاً", code: "invoiced" },
         { status: 409 }
       );
     }
