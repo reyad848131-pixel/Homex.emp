@@ -135,6 +135,8 @@ export default function QuoteDetailClient({
   // click instead of appearing frozen while the server request is in flight.
   const [statusBusy, setStatusBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
   const [duplicating, setDuplicating] = useState(false);
   // Per-order activity log (audit trail for this quotation).
   const [showActivity, setShowActivity] = useState(false);
@@ -273,16 +275,20 @@ export default function QuoteDetailClient({
   };
 
   const handleDelete = async () => {
-    if (!confirm(t("deleteQuote"))) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/quotations/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/quotations/${id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: deleteReason.trim() || undefined }),
+      });
       if (res.ok) {
         toast.success(t("deletedSuccess"));
         router.push("/quotations");
       } else {
         const err = await res.json().catch(() => ({}));
         toast.error(err.error || t("deleteFailed"));
+        setShowDeleteModal(false);
         setDeleting(false);
       }
     } catch {
@@ -631,14 +637,33 @@ export default function QuoteDetailClient({
                 {t("invoice")} {q.invoice.invoiceNumber}
               </a>
             )}
-            {!(q.invoice || q.payments.length > 0 || q.status === "accepted") && (
-              <button onClick={handleDelete} disabled={deleting}
-                className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded text-sm font-bold hover:bg-red-50 disabled:opacity-50">
-                {deleting ? <Clock className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            {isManager && !q.invoice && q.payments.length === 0 && (
+              <button onClick={() => { setDeleteReason(""); setShowDeleteModal(true); }}
+                className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded text-sm font-bold hover:bg-red-50">
+                <Trash2 className="w-4 h-4" /> حذف الكوتيشن
               </button>
             )}
           </div>
         </div>
+
+        {showDeleteModal && (
+          <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !deleting && setShowDeleteModal(false)}>
+            <div className="bg-white dark:bg-gray-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-lg font-bold flex items-center gap-2 text-red-600"><Trash2 className="w-5 h-5" /> حذف الكوتيشن</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-300">ينتقل الكوتيشن إلى المحذوفات (يمكن استرجاعه لاحقًا). متأكد من الحذف؟</p>
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">سبب الحذف <span className="text-gray-400 font-normal">(اختياري — يُسجّل)</span></label>
+                <textarea value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} rows={2} className="field-textarea w-full" placeholder="مثال: نسخة مكررة / أُلغي الطلب..." />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button onClick={() => setShowDeleteModal(false)} disabled={deleting} className="flex-1 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 disabled:opacity-50">إلغاء</button>
+                <button onClick={handleDelete} disabled={deleting} className="flex-1 py-2.5 rounded-lg bg-red-600 text-white text-sm font-bold hover:bg-red-700 disabled:opacity-50 flex items-center justify-center gap-2">
+                  {deleting ? <Clock className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} تأكيد الحذف
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {shareUrl && (
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-4 mt-4 no-print">

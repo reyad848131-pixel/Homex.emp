@@ -485,15 +485,19 @@ export async function DELETE(
     });
     if (!quotation) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    if ((await ownScopedOnly(user.role)) && quotation.employeeId !== user.id) {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
+    // Deleting a quotation is a privileged, authorised action: only managers /
+    // admins / CEO (owners included) may delete — NOT regular staff, not even
+    // their own quotes. This is the "لا أحد يحذف إلا بإذن" rule.
+    const isManager = user.role === "admin" || user.role === "ceo" || user.role === "manager";
+    if (!isManager) {
+      return NextResponse.json(
+        { error: "حذف العروض مخصّص للمدراء فقط", code: "manager_only" },
+        { status: 403 }
+      );
     }
 
-    // Only ACTUAL money records (an invoice or recorded payments) block deletion
-    // — removing those would break financial history. Being merely accepted /
-    // signed (i.e. sitting on the work board) must NOT block deletion anymore:
-    // deleting such a quote is exactly how it should disappear from إدارة الأعمال.
-    const isManager = user.role === "admin" || user.role === "ceo" || user.role === "manager";
+    // Actual money records (an invoice or recorded payments) block deletion for
+    // everyone — removing them would break financial history.
     const hasMoney = !!quotation.invoice || (quotation._count?.payments ?? 0) > 0;
     if (hasMoney) {
       return NextResponse.json(
@@ -501,19 +505,15 @@ export async function DELETE(
         { status: 409 }
       );
     }
-    // Pulling a confirmed/contracted order off the board is a manager's call.
-    if (!isManager && (quotation.status === "accepted" || quotation.signedAt)) {
-      return NextResponse.json(
-        { error: "حذف عرض معتمد ومنقول لإدارة الأعمال يتطلب صلاحية مدير", code: "manager_only" },
-        { status: 403 }
-      );
-    }
 
-    // Soft delete: move to Trash instead of removing. Because the work board (and
-    // every other list) queries the quotation model at top level, the global
-    // soft-delete filter drops it from إدارة الأعمال immediately.
+    // Optional reason for the audit trail (who deleted and why).
+    const body = await req.json().catch(() => ({} as any));
+    const reason = typeof body?.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 300) : null;
+
+    // Soft delete: move to Trash instead of removing (recoverable). The global
+    // soft-delete filter drops it from إدارة الأعمال and every list immediately.
     await prisma.quotation.update({ where: { id }, data: { deletedAt: new Date(), deletedBy: user.id } });
-    await logAction(user.id, "delete", "quotation", id);
+    await logAction(user.id, "delete", "quotation", id, reason ? JSON.stringify({ reason }) : undefined);
     return NextResponse.json({ success: true });
   } catch (e) {
     console.error("API error [/api/quotations/[id]]:", e);
