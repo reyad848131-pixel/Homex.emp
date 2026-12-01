@@ -472,7 +472,7 @@ function SupplierEditModal({ supplier, onClose, onSaved }: { supplier: Supplier;
           <input value={category} onChange={(e) => setCategory(e.target.value)} className="field" />
         </div>
         <button onClick={save} disabled={saving} className="w-full font-bold py-3 rounded-lg text-sm text-white bg-gray-900 dark:bg-gray-700 disabled:opacity-50">
-          {saving ? "جارٍ الحفظ…" : t("save")}
+          {saving ? t("saSaving") : t("save")}
         </button>
       </div>
     </div>
@@ -685,9 +685,10 @@ interface AcctDetail { supplier: Supplier; entries: LedgerEntry[]; totalInvoiced
 
 const money = (n: number) => (Math.round(n * 1000) / 1000).toFixed(3);
 const todayStr = () => new Date().toISOString().slice(0, 10);
-const methodLabel = (m: string) => (m === "cash" ? "نقدًا" : m === "bank" ? "بنك" : m === "transfer" ? "تحويل" : m === "cheque" ? "شيك" : m);
+const methodLabel = (m: string, t: (k: TranslationKey) => string) => (m === "cash" ? t("saMethodCash") : m === "bank" ? t("saMethodBank") : m === "transfer" ? t("saMethodTransfer") : m === "cheque" ? t("saMethodCheque") : m);
 
 function AccountsTab() {
+  const { t } = useI18n();
   const toast = useToast();
   const [summary, setSummary] = useState<{ suppliers: SupplierAcct[]; totalOutstanding: number } | null>(null);
   const [q, setQ] = useState("");
@@ -709,10 +710,10 @@ function AccountsTab() {
   const refresh = () => { loadSummary(); if (selId) loadAcct(selId); };
 
   async function del(kind: "invoice" | "payment", id: string) {
-    if (!confirm("حذف هذا القيد؟")) return;
+    if (!confirm(t("saDeleteEntryConfirm"))) return;
     const url = kind === "invoice" ? `/api/supplier-invoices/${id}` : `/api/supplier-payments/${id}`;
     const res = await fetch(url, { method: "DELETE" });
-    if (res.ok) { toast.success("تم الحذف"); refresh(); } else toast.error("تعذّر الحذف");
+    if (res.ok) { toast.success(t("saDeleted")); refresh(); } else toast.error(t("deleteFailed"));
   }
 
   const list = (summary?.suppliers || []).filter((s) => !q || s.name.includes(q));
@@ -721,7 +722,7 @@ function AccountsTab() {
     return (
       <div>
         <button onClick={() => { setSelId(null); setAcct(null); }} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 mb-3 font-semibold">
-          <ChevronLeft className="w-4 h-4" /> رجوع لكل الموردين
+          <ChevronLeft className="w-4 h-4" /> {t("saBackToSuppliers")}
         </button>
         {!acct ? (
           <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
@@ -733,7 +734,7 @@ function AccountsTab() {
                 <div className="text-xs text-gray-400 font-mono-en mt-0.5">{acct.supplier.phoneCode} {acct.supplier.phone}</div>
               </div>
               <div className="text-left">
-                <div className="text-xs text-gray-400">الرصيد المستحق</div>
+                <div className="text-xs text-gray-400">{t("saBalanceDue")}</div>
                 <div className={cn("text-2xl font-black font-mono-en", acct.balance > 0 ? "text-red-600" : acct.balance < 0 ? "text-green-600" : "text-gray-700 dark:text-gray-200")}>
                   {money(acct.balance)} <span className="text-sm font-bold">ر.ع</span>
                 </div>
@@ -742,22 +743,22 @@ function AccountsTab() {
 
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => setModal("invoice")} className="flex items-center justify-center gap-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 font-bold py-2.5 rounded-lg text-sm">
-                <FileText className="w-4 h-4" /> فاتورة شراء
+                <FileText className="w-4 h-4" /> {t("saPurchaseInvoice")}
               </button>
               <button onClick={() => setModal("payment")} className="flex items-center justify-center gap-2 bg-green-600 text-white font-bold py-2.5 rounded-lg text-sm">
-                <Wallet className="w-4 h-4" /> تسجيل دفعة
+                <Wallet className="w-4 h-4" /> {t("saRecordPayment")}
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-center text-sm">
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5"><div className="text-xs text-gray-400">إجمالي الفواتير</div><div className="font-bold font-mono-en text-gray-800 dark:text-gray-100">{money(acct.totalInvoiced)}</div></div>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5"><div className="text-xs text-gray-400">إجمالي المدفوع</div><div className="font-bold font-mono-en text-green-700">{money(acct.totalPaid)}</div></div>
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5"><div className="text-xs text-gray-400">{t("saTotalInvoices")}</div><div className="font-bold font-mono-en text-gray-800 dark:text-gray-100">{money(acct.totalInvoiced)}</div></div>
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5"><div className="text-xs text-gray-400">{t("saTotalPaid")}</div><div className="font-bold font-mono-en text-green-700">{money(acct.totalPaid)}</div></div>
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden">
-              <div className="px-4 py-2 text-xs font-bold text-gray-400 uppercase tracking-wide border-b border-gray-100 dark:border-gray-800">كشف الحساب</div>
+              <div className="px-4 py-2 text-xs font-bold text-gray-400 uppercase tracking-wide border-b border-gray-100 dark:border-gray-800">{t("saLedger")}</div>
               {acct.entries.length === 0 ? (
-                <div className="py-8 text-center text-sm text-gray-400">لا توجد حركات بعد</div>
+                <div className="py-8 text-center text-sm text-gray-400">{t("saNoMovements")}</div>
               ) : (
                 <div className="divide-y divide-gray-100 dark:divide-gray-800">
                   {acct.entries.map((e) => (
@@ -766,12 +767,12 @@ function AccountsTab() {
                         {e.kind === "invoice" ? <FileText className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold">{e.kind === "invoice" ? "فاتورة شراء" : "دفعة"}{e.label ? ` · ${e.kind === "payment" ? methodLabel(e.label) : e.label}` : ""}</div>
+                        <div className="text-sm font-semibold">{e.kind === "invoice" ? t("saPurchaseInvoice") : t("saPayment")}{e.label ? ` · ${e.kind === "payment" ? methodLabel(e.label, t) : e.label}` : ""}</div>
                         <div className="text-xs text-gray-400 font-mono-en">{e.date.slice(0, 10)}{e.note ? ` · ${e.note}` : ""}</div>
                       </div>
                       <div className="text-left shrink-0">
                         <div className={cn("font-bold font-mono-en text-sm", e.amount > 0 ? "text-red-600" : "text-green-600")}>{e.amount > 0 ? "+" : ""}{money(e.amount)}</div>
-                        <div className="text-[11px] text-gray-400 font-mono-en">الرصيد {money(e.running)}</div>
+                        <div className="text-[11px] text-gray-400 font-mono-en">{t("saBalance")} {money(e.running)}</div>
                       </div>
                       <button onClick={() => del(e.kind, e.id)} className="p-1.5 text-gray-300 hover:text-red-600 shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
@@ -782,7 +783,7 @@ function AccountsTab() {
           </div>
         )}
         {modal && selId && (
-          <EntryModal kind={modal} supplierId={selId} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh(); toast.success("تم الحفظ"); }} />
+          <EntryModal kind={modal} supplierId={selId} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh(); toast.success(t("savedMsg")); }} />
         )}
       </div>
     );
@@ -791,19 +792,19 @@ function AccountsTab() {
   return (
     <div className="space-y-4">
       <div className="bg-gradient-to-l from-gray-900 to-gray-700 dark:from-gray-800 dark:to-gray-950 text-white rounded-xl p-5">
-        <div className="text-sm opacity-80">إجمالي المستحق لكل الموردين</div>
+        <div className="text-sm opacity-80">{t("saTotalOutstanding")}</div>
         <div className="text-3xl font-black font-mono-en mt-1">{money(summary?.totalOutstanding || 0)} <span className="text-base font-bold">ر.ع</span></div>
       </div>
 
       <div className="relative">
         <Search className="w-4 h-4 text-gray-400 absolute top-1/2 -translate-y-1/2 right-3" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن مورد..." className="field pr-9 w-full" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("saSearchSupplier")} className="field pr-9 w-full" />
       </div>
 
       {!summary ? (
         <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
       ) : list.length === 0 ? (
-        <div className="py-8 text-center text-sm text-gray-400">لا يوجد موردون. أضفهم من تبويب «الموردون».</div>
+        <div className="py-8 text-center text-sm text-gray-400">{t("saNoSuppliers")}</div>
       ) : (
         <div className="space-y-2">
           {list.map((s) => (
@@ -814,7 +815,7 @@ function AccountsTab() {
               </div>
               <div className="text-left shrink-0">
                 <div className={cn("font-black font-mono-en", s.balance > 0 ? "text-red-600" : s.balance < 0 ? "text-green-600" : "text-gray-400")}>{money(s.balance)}</div>
-                <div className="text-[11px] text-gray-400">{s.balance > 0 ? "مستحق" : s.balance < 0 ? "رصيد لنا" : "مسدّد"}</div>
+                <div className="text-[11px] text-gray-400">{s.balance > 0 ? t("saDue") : s.balance < 0 ? t("saCreditToUs") : t("saSettled")}</div>
               </div>
             </button>
           ))}
@@ -825,6 +826,7 @@ function AccountsTab() {
 }
 
 function EntryModal({ kind, supplierId, onClose, onSaved }: { kind: "invoice" | "payment"; supplierId: string; onClose: () => void; onSaved: () => void }) {
+  const { t } = useI18n();
   const toast = useToast();
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayStr());
@@ -835,7 +837,7 @@ function EntryModal({ kind, supplierId, onClose, onSaved }: { kind: "invoice" | 
 
   async function save() {
     const amt = parseFloat(amount);
-    if (!(amt > 0)) { toast.error("أدخل مبلغًا صحيحًا"); return; }
+    if (!(amt > 0)) { toast.error(t("saEnterValidAmount")); return; }
     setSaving(true);
     try {
       const url = kind === "invoice" ? "/api/supplier-invoices" : "/api/supplier-payments";
@@ -844,8 +846,8 @@ function EntryModal({ kind, supplierId, onClose, onSaved }: { kind: "invoice" | 
         : { supplierId, amount: amt, date, method, note };
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (res.ok) onSaved();
-      else { const d = await res.json().catch(() => ({})); toast.error(d.error || "تعذّر الحفظ"); }
-    } catch { toast.error("تعذّر الاتصال"); }
+      else { const d = await res.json().catch(() => ({})); toast.error(d.error || t("saSaveFailed")); }
+    } catch { toast.error(t("saConnFailed")); }
     setSaving(false);
   }
 
@@ -853,39 +855,39 @@ function EntryModal({ kind, supplierId, onClose, onSaved }: { kind: "invoice" | 
     <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div className="bg-white dark:bg-gray-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold">{kind === "invoice" ? "فاتورة شراء جديدة" : "تسجيل دفعة للمورد"}</h3>
+          <h3 className="text-lg font-bold">{kind === "invoice" ? t("saNewInvoice") : t("saNewPayment")}</h3>
           <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-gray-600 mb-1">المبلغ (ر.ع)</label>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("saAmountOmr")}</label>
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" className="field font-mono-en text-center text-lg" placeholder="0.000" autoFocus />
         </div>
         <div>
-          <label className="block text-sm font-semibold text-gray-600 mb-1">التاريخ</label>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("saDate")}</label>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field font-mono-en" />
         </div>
         {kind === "invoice" ? (
           <div>
-            <label className="block text-sm font-semibold text-gray-600 mb-1">رقم الفاتورة (اختياري)</label>
+            <label className="block text-sm font-semibold text-gray-600 mb-1">{t("saInvoiceNoOpt")}</label>
             <input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} className="field" />
           </div>
         ) : (
           <div>
-            <label className="block text-sm font-semibold text-gray-600 mb-1">طريقة الدفع</label>
+            <label className="block text-sm font-semibold text-gray-600 mb-1">{t("saPayMethod")}</label>
             <select value={method} onChange={(e) => setMethod(e.target.value)} className="field">
-              <option value="cash">نقدًا</option>
-              <option value="bank">بنك</option>
-              <option value="transfer">تحويل</option>
-              <option value="cheque">شيك</option>
+              <option value="cash">{t("saMethodCash")}</option>
+              <option value="bank">{t("saMethodBank")}</option>
+              <option value="transfer">{t("saMethodTransfer")}</option>
+              <option value="cheque">{t("saMethodCheque")}</option>
             </select>
           </div>
         )}
         <div>
-          <label className="block text-sm font-semibold text-gray-600 mb-1">البيان / ملاحظة</label>
-          <input value={note} onChange={(e) => setNote(e.target.value)} className="field" placeholder="تفاصيل..." />
+          <label className="block text-sm font-semibold text-gray-600 mb-1">{t("saNoteLabel")}</label>
+          <input value={note} onChange={(e) => setNote(e.target.value)} className="field" placeholder={t("saNotePh")} />
         </div>
         <button onClick={save} disabled={saving} className={cn("w-full font-bold py-3 rounded-lg text-sm text-white disabled:opacity-50", kind === "invoice" ? "bg-gray-900 dark:bg-gray-700" : "bg-green-600")}>
-          {saving ? "جارٍ الحفظ..." : kind === "invoice" ? "حفظ الفاتورة" : "تأكيد الدفعة"}
+          {saving ? t("saSaving") : kind === "invoice" ? t("saSaveInvoice") : t("saConfirmPayment")}
         </button>
       </div>
     </div>

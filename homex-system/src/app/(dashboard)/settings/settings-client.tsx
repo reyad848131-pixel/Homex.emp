@@ -499,8 +499,8 @@ export default function SettingsClient() {
         </div>
 
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-6">
-          <h2 className="text-base font-bold mb-1">صلاحية حذف العروض</h2>
-          <p className="text-xs text-gray-400 mb-4">المدراء والمحاسبون والمالكون يحذفون دائمًا. هنا تمنح موظفين إضافيين صلاحية حذف الكوتيشن من داخله.</p>
+          <h2 className="text-base font-bold mb-1">{t("qdeTitle")}</h2>
+          <p className="text-xs text-gray-400 mb-4">{t("qdeHint")}</p>
           {(() => {
             const OWNER_CIVIL_IDS = ["2016", "1389"];
             const BASE_ROLES = ["admin", "ceo", "manager", "accountant"];
@@ -519,7 +519,7 @@ export default function SettingsClient() {
                     <label key={emp.id} className={cn("flex items-center gap-2 px-3 py-2 rounded-lg border", always ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 cursor-default" : "border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50")}>
                       <input type="checkbox" checked={always || ids.includes(emp.id)} disabled={always} onChange={() => !always && toggle(emp.id)} className="rounded" />
                       <span className="text-sm font-semibold">{emp.name}</span>
-                      {always && <span className="ms-auto text-[10px] font-bold text-emerald-600 dark:text-emerald-400">دائمًا</span>}
+                      {always && <span className="ms-auto text-[10px] font-bold text-emerald-600 dark:text-emerald-400">{t("qdeAlways")}</span>}
                     </label>
                   );
                 })}
@@ -809,9 +809,9 @@ function MenuCustomizer({ settings, setSettings }: { settings: Record<string, st
   return (
     <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-6 mb-6">
       <h2 className="text-base font-bold mb-1 flex items-center gap-2">
-        <Menu className="w-4 h-4 text-gray-400" /> تخصيص القائمة الجانبية
+        <Menu className="w-4 h-4 text-gray-400" /> {t("mcTitle")}
       </h2>
-      <p className="text-xs text-gray-500 mb-4">أخفِ العناصر التي لا تحتاجها، وأعِد ترتيبها بالأسهم. (يطبّق على الجميع — لا تنسَ الضغط على «حفظ» بالأعلى)</p>
+      <p className="text-xs text-gray-500 mb-4">{t("mcHint")}</p>
       <ul className="divide-y divide-gray-100 dark:divide-gray-700">
         {ordered.map((it, i) => {
           const isHidden = hidden.has(it.href);
@@ -824,11 +824,11 @@ function MenuCustomizer({ settings, setSettings }: { settings: Record<string, st
               </div>
               <span className="flex-1 text-sm font-semibold">{t(it.labelKey)}</span>
               {prot ? (
-                <span className="text-[11px] text-gray-400">ثابت</span>
+                <span className="text-[11px] text-gray-400">{t("mcFixed")}</span>
               ) : (
                 <button type="button" onClick={() => toggleHide(it.href)}
                   className={cn("text-xs font-bold px-2.5 py-1 rounded border transition-colors", isHidden ? "border-gray-200 text-gray-400 bg-gray-50 dark:bg-gray-700" : "border-green-200 text-green-600 bg-green-50")}>
-                  {isHidden ? "مخفي" : "ظاهر"}
+                  {isHidden ? t("mcHidden") : t("mcShown")}
                 </button>
               )}
             </li>
