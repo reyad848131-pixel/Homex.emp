@@ -485,13 +485,13 @@ export async function DELETE(
     });
     if (!quotation) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    // Deleting a quotation is a privileged, authorised action: only managers /
-    // admins / CEO (owners included) may delete — NOT regular staff, not even
-    // their own quotes. This is the "لا أحد يحذف إلا بإذن" rule.
-    const isManager = user.role === "admin" || user.role === "ceo" || user.role === "manager";
-    if (!isManager) {
+    // Deleting a quotation is a privileged, authorised action: only managers,
+    // admins, CEO (owners included) and accountants may delete — NOT regular
+    // staff, not even their own quotes. This is the "لا أحد يحذف إلا بإذن" rule.
+    const canDelete = ["admin", "ceo", "manager", "accountant"].includes(user.role);
+    if (!canDelete) {
       return NextResponse.json(
-        { error: "حذف العروض مخصّص للمدراء فقط", code: "manager_only" },
+        { error: "حذف العروض مخصّص للمدراء والمحاسبين فقط", code: "not_allowed" },
         { status: 403 }
       );
     }

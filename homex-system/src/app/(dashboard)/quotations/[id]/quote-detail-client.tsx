@@ -466,6 +466,8 @@ export default function QuoteDetailClient({
   // accepted) only managers may record payments or issue invoices; before lock
   // the quote owner may too.
   const isManager = me?.role === "admin" || me?.role === "manager" || me?.role === "ceo";
+  // Who may delete a quotation from inside it: managers/owners + accountants.
+  const canDeleteQuote = isManager || me?.role === "accountant";
   const isOwner = me?.id === q.employee.id;
   const quoteLocked = !!q.invoice || q.payments.length > 0 || q.status === "accepted" || !!q.signedAt;
   // Managers and permission-holders (e.g. accountant) can manage money even
@@ -637,7 +639,7 @@ export default function QuoteDetailClient({
                 {t("invoice")} {q.invoice.invoiceNumber}
               </a>
             )}
-            {isManager && !q.invoice && q.payments.length === 0 && (
+            {canDeleteQuote && !q.invoice && q.payments.length === 0 && (
               <button onClick={() => { setDeleteReason(""); setShowDeleteModal(true); }}
                 className="flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded text-sm font-bold hover:bg-red-50">
                 <Trash2 className="w-4 h-4" /> حذف الكوتيشن
