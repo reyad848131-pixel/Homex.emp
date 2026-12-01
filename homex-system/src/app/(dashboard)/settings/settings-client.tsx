@@ -503,7 +503,6 @@ export default function SettingsClient() {
           <p className="text-xs text-gray-400 mb-4">{t("qdeHint")}</p>
           {(() => {
             const OWNER_CIVIL_IDS = ["2016", "1389"];
-            const BASE_ROLES = ["admin", "ceo", "manager", "accountant"];
             let ids: string[] = [];
             try { const a = JSON.parse(settings.quote_delete_editors || "[]"); if (Array.isArray(a)) ids = a.filter((x) => typeof x === "string"); } catch { /* ignore */ }
             const toggle = (id: string) => {
@@ -514,7 +513,7 @@ export default function SettingsClient() {
             return (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-xl">
                 {employees.map((emp) => {
-                  const always = OWNER_CIVIL_IDS.includes(emp.civilId || "") || (emp.role ? BASE_ROLES.includes(emp.role) : false);
+                  const always = OWNER_CIVIL_IDS.includes(emp.civilId || "");
                   return (
                     <label key={emp.id} className={cn("flex items-center gap-2 px-3 py-2 rounded-lg border", always ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 cursor-default" : "border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50")}>
                       <input type="checkbox" checked={always || ids.includes(emp.id)} disabled={always} onChange={() => !always && toggle(emp.id)} className="rounded" />

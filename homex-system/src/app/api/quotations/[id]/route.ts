@@ -486,11 +486,11 @@ export async function DELETE(
     });
     if (!quotation) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    // Deleting a quotation is a privileged action: base roles (managers / admins /
-    // CEO / accountants, owners included) plus any employee designated in
-    // Settings. Everyone else is refused — "لا أحد يحذف إلا بإذن".
+    // Deleting a quotation is a privileged action: the two permanent owners
+    // (Riyad / Salim) always, plus any employee designated in Settings. Everyone
+    // else is refused — "لا أحد يحذف إلا بإذن".
     const deleteEditors = await quoteDeleteEditorIds();
-    if (!canDeleteQuotes(user.role, user.id, deleteEditors)) {
+    if (!canDeleteQuotes(user.civilId, user.id, deleteEditors)) {
       return NextResponse.json(
         { error: "ليس لديك صلاحية حذف العروض", code: "not_allowed" },
         { status: 403 }

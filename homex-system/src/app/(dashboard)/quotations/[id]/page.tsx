@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function QuotationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getAuth();
-  const user = session?.user as { id: string; role: string } | undefined;
+  const user = session?.user as { id: string; role: string; civilId: string } | undefined;
 
   // Only roles that can view quotations may open one (they show prices/money).
   // Field roles like driver/photographer are blocked at the URL level.
@@ -26,8 +26,9 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
   // anyone granted the invoices/payments permission (e.g. an accountant), even
   // after the contract locks.
   const canManageMoney = privileged || perms.includes("invoices") || perms.includes("payments");
-  // Who may delete this quotation: base roles + employees designated in Settings.
-  const canDelete = user ? canDeleteQuotes(user.role, user.id, await quoteDeleteEditorIds()) : false;
+  // Who may delete this quotation: the permanent owners + employees designated
+  // in Settings.
+  const canDelete = user ? canDeleteQuotes(user.civilId, user.id, await quoteDeleteEditorIds()) : false;
 
   let quotation = user && canViewQuotes
     ? await prisma.quotation.findFirst({

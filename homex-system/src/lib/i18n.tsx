@@ -1387,7 +1387,7 @@ const translations = {
   mcFixed: { ar: "ثابت", en: "Fixed" },
   // Quote deletion permission (Settings)
   qdeTitle: { ar: "صلاحية حذف العروض", en: "Quote deletion permission" },
-  qdeHint: { ar: "المدراء والمحاسبون والمالكون يحذفون دائمًا. هنا تمنح موظفين إضافيين صلاحية حذف الكوتيشن من داخله.", en: "Managers, accountants and owners can always delete. Here you grant additional employees permission to delete a quote from inside it." },
+  qdeHint: { ar: "المالكان (رياض وسالم) يحذفان دائمًا. اختر أي موظف آخر يقدر يحذف الكوتيشن من داخله — فعّل أو ألغِ لكل شخص.", en: "The two owners (Riyad & Salim) can always delete. Choose any other employee who may delete a quote from inside it — toggle each person on or off." },
   qdeAlways: { ar: "دائمًا", en: "Always" },
   statusUpdatedSuccess: { ar: "تم تحديث الحالة", en: "Status updated" },
   paymentAddedSuccess: { ar: "تم تسجيل الدفعة", en: "Payment recorded" },
