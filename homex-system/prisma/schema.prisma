@@ -42,6 +42,7 @@ model Supplier {
   name      String
   phone     String
   phoneCode String   @default("+968") @map("phone_code")
+  email     String?  // optional contact email (some suppliers prefer email)
   category  String?  // what they mainly supply: fabric | wood | foam | accessory | other
   note      String?
   isActive  Boolean  @default(true) @map("is_active")

@@ -33,10 +33,13 @@ export async function POST(req: NextRequest) {
     const phone = normalizePhone(String(body.phone || "")).slice(-8);
     if (!name) return NextResponse.json({ error: "الاسم مطلوب" }, { status: 400 });
     if (!phone) return NextResponse.json({ error: "رقم الهاتف مطلوب" }, { status: 400 });
+    const rawEmail = typeof body.email === "string" ? body.email.trim() : "";
+    const email = rawEmail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rawEmail) ? rawEmail : null;
     const supplier = await prisma.supplier.create({
       data: {
         name, phone,
         phoneCode: body.phoneCode || "+968",
+        email,
         category: body.category || null,
         note: typeof body.note === "string" && body.note.trim() ? body.note.trim() : null,
       },

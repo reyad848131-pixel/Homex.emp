@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ShoppingBag, Plus, Trash2, Search, Loader2, Send, Power, Clock3, Minus, Wallet, FileText, X, ChevronLeft } from "lucide-react";
+import { ShoppingBag, Plus, Trash2, Search, Loader2, Send, Power, Clock3, Minus, Wallet, FileText, X, ChevronLeft, Mail, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
@@ -9,7 +9,7 @@ import { normalizePhone } from "@/lib/text";
 import { waLinkFor } from "@/lib/wa";
 import { useToast } from "@/components/toast";
 
-interface Supplier { id: string; name: string; phone: string; phoneCode: string; category: string | null; note: string | null; isActive: boolean; }
+interface Supplier { id: string; name: string; phone: string; phoneCode: string; email: string | null; category: string | null; note: string | null; isActive: boolean; }
 interface Material { id: string; category: string; name: string; code: string | null; unit: string; packSize: string | null; supplierId: string | null; isActive: boolean; stock: number; minStock: number; demand?: number; }
 interface MLine { id: string; name: string; code: string | null; category: string; quantity: number; unit: string; status: string; supplierId: string | null; supplier: Supplier | null; }
 interface Order { id: string; quoteNumber: string; deliveryDate: string | null; customer: { name: string; phone: string; phoneCode: string; governorate: string; wilayat: string }; materialOrders: MLine[]; }
@@ -366,7 +366,7 @@ function BatchTab() {
 function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [form, setForm] = useState({ name: "", phone: "", category: "" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", category: "" });
   const [saving, setSaving] = useState(false);
 
   const add = async () => {
@@ -374,7 +374,7 @@ function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: ()
     setSaving(true);
     try {
       const res = await fetch("/api/suppliers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      if (res.ok) { setForm({ name: "", phone: "", category: "" }); reload(); }
+      if (res.ok) { setForm({ name: "", phone: "", email: "", category: "" }); reload(); }
       else { const e = await res.json().catch(() => ({})); toast.error(e.error || t("saveFailed")); }
     } catch { toast.error(t("serverConnectionError")); }
     finally { setSaving(false); }
@@ -384,9 +384,10 @@ function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: ()
 
   return (
     <div>
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4 grid grid-cols-1 sm:grid-cols-5 gap-3">
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="field" placeholder={t("pcSupplierName")} />
         <input value={form.phone} onChange={(e) => setForm({ ...form, phone: normalizePhone(e.target.value).slice(0, 8) })} inputMode="numeric" maxLength={8} dir="ltr" className="field font-mono-en" placeholder={t("pcSupplierPhone")} />
+        <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" dir="ltr" className="field font-mono-en" placeholder={t("pcSupplierEmail")} />
         <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="field" placeholder={t("pcSupplierCategory")} />
         <button onClick={add} disabled={saving || !form.name.trim() || !form.phone.trim()} className="inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold disabled:opacity-40">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} {t("pcAddSupplier")}
@@ -398,11 +399,18 @@ function SuppliersTab({ suppliers, reload }: { suppliers: Supplier[]; reload: ()
         <div className="space-y-2">
           {suppliers.map((s) => (
             <div key={s.id} className={cn("flex items-center justify-between gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3", !s.isActive && "opacity-50")}>
-              <div>
+              <div className="min-w-0">
                 <p className="font-bold">{s.name} {s.category && <span className="text-xs font-normal text-gray-400">· {s.category}</span>}</p>
                 <p className="text-xs text-gray-400 font-mono-en" dir="ltr">{s.phoneCode} {s.phone}</p>
+                {s.email && <p className="text-xs text-gray-400 font-mono-en truncate" dir="ltr">{s.email}</p>}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <a href={waLinkFor(s.phoneCode, s.phone, "")} target="_blank" rel="noopener noreferrer" title={t("pcContactWhatsapp")}
+                  className="p-1.5 rounded border border-green-200 text-green-600 hover:bg-green-50"><MessageCircle className="w-3.5 h-3.5" /></a>
+                {s.email && (
+                  <a href={`mailto:${s.email}`} title={t("pcContactEmail")}
+                    className="p-1.5 rounded border border-blue-200 text-blue-600 hover:bg-blue-50"><Mail className="w-3.5 h-3.5" /></a>
+                )}
                 <button onClick={() => toggle(s)} className="p-1.5 rounded border border-gray-200 dark:border-gray-700 text-gray-400 hover:text-gray-700"><Power className="w-3.5 h-3.5" /></button>
                 <button onClick={() => del(s.id)} className="p-1.5 rounded border border-red-200 text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>

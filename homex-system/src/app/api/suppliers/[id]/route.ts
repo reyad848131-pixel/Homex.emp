@@ -22,6 +22,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
     if (typeof body.phone === "string") data.phone = normalizePhone(body.phone).slice(-8);
     if (typeof body.phoneCode === "string") data.phoneCode = body.phoneCode || "+968";
+    if (body.email !== undefined) {
+      const e = typeof body.email === "string" ? body.email.trim() : "";
+      data.email = e && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;
+    }
     if (body.category !== undefined) data.category = body.category || null;
     if (body.note !== undefined) data.note = body.note?.trim() || null;
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
