@@ -232,6 +232,7 @@ const translations = {
   pcTabCatalog: { ar: "دليل المواد", en: "Materials catalog" },
   pcTabBatch: { ar: "حسب المورّد", en: "By supplier" },
   pcTabStore: { ar: "المخزون", en: "Store" },
+  pcTabAccounts: { ar: "حسابات الموردين", en: "Supplier accounts" },
   pcStock: { ar: "الرصيد", en: "Stock" },
   pcMin: { ar: "الحد الأدنى", en: "Min" },
   pcDemand: { ar: "مطلوب للزبائن", en: "Customer demand" },

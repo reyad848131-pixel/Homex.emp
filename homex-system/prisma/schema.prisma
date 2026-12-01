@@ -48,8 +48,47 @@ model Supplier {
   createdAt DateTime @default(now()) @map("created_at")
 
   materialOrders MaterialOrder[]
+  invoices       SupplierInvoice[]
+  payments       SupplierPayment[]
 
   @@map("suppliers")
+}
+
+// Accounts-payable: what a supplier billed us (raises the amount we owe). Stands
+// on its own — it does NOT touch the materials-expense / profit flow. The amount
+// is the authoritative total; `items` is an optional detailed line breakdown.
+model SupplierInvoice {
+  id         String   @id @default(cuid())
+  supplierId String   @map("supplier_id")
+  invoiceNo  String?  @map("invoice_no")
+  date       DateTime @default(now())
+  amount     Float    @default(0)
+  items      String?  // optional JSON: [{ name, qty, unit, unitCost, total }]
+  note       String?
+  createdBy  String   @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@map("supplier_invoices")
+}
+
+// Accounts-payable: a payment we made to a supplier (lowers what we owe).
+model SupplierPayment {
+  id         String   @id @default(cuid())
+  supplierId String   @map("supplier_id")
+  amount     Float
+  date       DateTime @default(now())
+  method     String?  // cash | bank | transfer | cheque
+  note       String?
+  createdBy  String   @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@map("supplier_payments")
 }
 
 // Catalog of material types customers request (dropdown source).

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ShoppingBag, Plus, Trash2, Search, Loader2, Send, Power, Clock3, Minus } from "lucide-react";
+import { ShoppingBag, Plus, Trash2, Search, Loader2, Send, Power, Clock3, Minus, Wallet, FileText, X, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
@@ -56,7 +56,7 @@ const STAT_STOCK_TEXT: Record<StockStat, string> = {
 
 export default function PurchasingPage() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<"store" | "orders" | "batch" | "suppliers">("store");
+  const [tab, setTab] = useState<"store" | "orders" | "batch" | "suppliers" | "accounts">("store");
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
 
@@ -72,7 +72,7 @@ export default function PurchasingPage() {
       </div>
 
       <div className="flex gap-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5 mb-5 w-fit flex-wrap">
-        {([["store", "pcTabStore"], ["orders", "pcTabOrders"], ["batch", "pcTabBatch"], ["suppliers", "pcTabSuppliers"]] as const).map(([k, lk]) => (
+        {([["store", "pcTabStore"], ["orders", "pcTabOrders"], ["batch", "pcTabBatch"], ["suppliers", "pcTabSuppliers"], ["accounts", "pcTabAccounts"]] as const).map(([k, lk]) => (
           <button key={k} onClick={() => setTab(k)}
             className={cn("px-4 py-1.5 rounded-md text-sm font-bold transition-colors",
               tab === k ? "bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white" : "text-gray-500")}>
@@ -85,6 +85,7 @@ export default function PurchasingPage() {
       {tab === "orders" && <OrdersTab suppliers={suppliers} materials={materials} />}
       {tab === "batch" && <BatchTab />}
       {tab === "suppliers" && <SuppliersTab suppliers={suppliers} reload={loadSuppliers} />}
+      {tab === "accounts" && <AccountsTab />}
     </div>
   );
 }
@@ -608,6 +609,220 @@ function MaterialRow({ m, suppliers, reload }: { m: Material; suppliers: Supplie
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ─────────────── Supplier accounts (payables) tab ─────────────── */
+interface SupplierAcct { id: string; name: string; phone: string; phoneCode: string; category: string | null; note: string | null; isActive: boolean; totalInvoiced: number; totalPaid: number; balance: number; }
+interface LedgerEntry { id: string; kind: "invoice" | "payment"; date: string; amount: number; label: string; note: string | null; items: string | null; running: number; }
+interface AcctDetail { supplier: Supplier; entries: LedgerEntry[]; totalInvoiced: number; totalPaid: number; balance: number; }
+
+const money = (n: number) => (Math.round(n * 1000) / 1000).toFixed(3);
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const methodLabel = (m: string) => (m === "cash" ? "نقدًا" : m === "bank" ? "بنك" : m === "transfer" ? "تحويل" : m === "cheque" ? "شيك" : m);
+
+function AccountsTab() {
+  const toast = useToast();
+  const [summary, setSummary] = useState<{ suppliers: SupplierAcct[]; totalOutstanding: number } | null>(null);
+  const [q, setQ] = useState("");
+  const [selId, setSelId] = useState<string | null>(null);
+  const [acct, setAcct] = useState<AcctDetail | null>(null);
+  const [modal, setModal] = useState<null | "invoice" | "payment">(null);
+
+  const loadSummary = useCallback(() => {
+    fetch("/api/supplier-accounts").then((r) => (r.ok ? r.json() : null)).then(setSummary).catch(() => {});
+  }, []);
+  useEffect(() => { loadSummary(); }, [loadSummary]);
+
+  const loadAcct = useCallback((id: string) => {
+    setAcct(null);
+    fetch(`/api/suppliers/${id}/account`).then((r) => (r.ok ? r.json() : null)).then(setAcct).catch(() => {});
+  }, []);
+  useEffect(() => { if (selId) loadAcct(selId); }, [selId, loadAcct]);
+
+  const refresh = () => { loadSummary(); if (selId) loadAcct(selId); };
+
+  async function del(kind: "invoice" | "payment", id: string) {
+    if (!confirm("حذف هذا القيد؟")) return;
+    const url = kind === "invoice" ? `/api/supplier-invoices/${id}` : `/api/supplier-payments/${id}`;
+    const res = await fetch(url, { method: "DELETE" });
+    if (res.ok) { toast.success("تم الحذف"); refresh(); } else toast.error("تعذّر الحذف");
+  }
+
+  const list = (summary?.suppliers || []).filter((s) => !q || s.name.includes(q));
+
+  if (selId) {
+    return (
+      <div>
+        <button onClick={() => { setSelId(null); setAcct(null); }} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 mb-3 font-semibold">
+          <ChevronLeft className="w-4 h-4" /> رجوع لكل الموردين
+        </button>
+        {!acct ? (
+          <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
+              <div>
+                <h3 className="text-lg font-bold">{acct.supplier.name}</h3>
+                <div className="text-xs text-gray-400 font-mono-en mt-0.5">{acct.supplier.phoneCode} {acct.supplier.phone}</div>
+              </div>
+              <div className="text-left">
+                <div className="text-xs text-gray-400">الرصيد المستحق</div>
+                <div className={cn("text-2xl font-black font-mono-en", acct.balance > 0 ? "text-red-600" : acct.balance < 0 ? "text-green-600" : "text-gray-700 dark:text-gray-200")}>
+                  {money(acct.balance)} <span className="text-sm font-bold">ر.ع</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setModal("invoice")} className="flex items-center justify-center gap-2 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 font-bold py-2.5 rounded-lg text-sm">
+                <FileText className="w-4 h-4" /> فاتورة شراء
+              </button>
+              <button onClick={() => setModal("payment")} className="flex items-center justify-center gap-2 bg-green-600 text-white font-bold py-2.5 rounded-lg text-sm">
+                <Wallet className="w-4 h-4" /> تسجيل دفعة
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-center text-sm">
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5"><div className="text-xs text-gray-400">إجمالي الفواتير</div><div className="font-bold font-mono-en text-gray-800 dark:text-gray-100">{money(acct.totalInvoiced)}</div></div>
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5"><div className="text-xs text-gray-400">إجمالي المدفوع</div><div className="font-bold font-mono-en text-green-700">{money(acct.totalPaid)}</div></div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden">
+              <div className="px-4 py-2 text-xs font-bold text-gray-400 uppercase tracking-wide border-b border-gray-100 dark:border-gray-800">كشف الحساب</div>
+              {acct.entries.length === 0 ? (
+                <div className="py-8 text-center text-sm text-gray-400">لا توجد حركات بعد</div>
+              ) : (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {acct.entries.map((e) => (
+                    <div key={e.kind + e.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <div className={cn("w-9 h-9 rounded-full flex items-center justify-center shrink-0", e.kind === "invoice" ? "bg-red-50 text-red-600" : "bg-green-50 text-green-600")}>
+                        {e.kind === "invoice" ? <FileText className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold">{e.kind === "invoice" ? "فاتورة شراء" : "دفعة"}{e.label ? ` · ${e.kind === "payment" ? methodLabel(e.label) : e.label}` : ""}</div>
+                        <div className="text-xs text-gray-400 font-mono-en">{e.date.slice(0, 10)}{e.note ? ` · ${e.note}` : ""}</div>
+                      </div>
+                      <div className="text-left shrink-0">
+                        <div className={cn("font-bold font-mono-en text-sm", e.amount > 0 ? "text-red-600" : "text-green-600")}>{e.amount > 0 ? "+" : ""}{money(e.amount)}</div>
+                        <div className="text-[11px] text-gray-400 font-mono-en">الرصيد {money(e.running)}</div>
+                      </div>
+                      <button onClick={() => del(e.kind, e.id)} className="p-1.5 text-gray-300 hover:text-red-600 shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {modal && selId && (
+          <EntryModal kind={modal} supplierId={selId} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh(); toast.success("تم الحفظ"); }} />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-gradient-to-l from-gray-900 to-gray-700 dark:from-gray-800 dark:to-gray-950 text-white rounded-xl p-5">
+        <div className="text-sm opacity-80">إجمالي المستحق لكل الموردين</div>
+        <div className="text-3xl font-black font-mono-en mt-1">{money(summary?.totalOutstanding || 0)} <span className="text-base font-bold">ر.ع</span></div>
+      </div>
+
+      <div className="relative">
+        <Search className="w-4 h-4 text-gray-400 absolute top-1/2 -translate-y-1/2 right-3" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن مورد..." className="field pr-9 w-full" />
+      </div>
+
+      {!summary ? (
+        <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
+      ) : list.length === 0 ? (
+        <div className="py-8 text-center text-sm text-gray-400">لا يوجد موردون. أضفهم من تبويب «الموردون».</div>
+      ) : (
+        <div className="space-y-2">
+          {list.map((s) => (
+            <button key={s.id} onClick={() => setSelId(s.id)} className="w-full flex items-center justify-between gap-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-4 py-3 hover:border-gray-400 transition-colors text-right">
+              <div className="min-w-0">
+                <div className="font-bold truncate">{s.name}</div>
+                <div className="text-xs text-gray-400 font-mono-en">{s.phoneCode} {s.phone}</div>
+              </div>
+              <div className="text-left shrink-0">
+                <div className={cn("font-black font-mono-en", s.balance > 0 ? "text-red-600" : s.balance < 0 ? "text-green-600" : "text-gray-400")}>{money(s.balance)}</div>
+                <div className="text-[11px] text-gray-400">{s.balance > 0 ? "مستحق" : s.balance < 0 ? "رصيد لنا" : "مسدّد"}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EntryModal({ kind, supplierId, onClose, onSaved }: { kind: "invoice" | "payment"; supplierId: string; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayStr());
+  const [invoiceNo, setInvoiceNo] = useState("");
+  const [method, setMethod] = useState("cash");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const amt = parseFloat(amount);
+    if (!(amt > 0)) { toast.error("أدخل مبلغًا صحيحًا"); return; }
+    setSaving(true);
+    try {
+      const url = kind === "invoice" ? "/api/supplier-invoices" : "/api/supplier-payments";
+      const payload = kind === "invoice"
+        ? { supplierId, amount: amt, date, invoiceNo, note }
+        : { supplierId, amount: amt, date, method, note };
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (res.ok) onSaved();
+      else { const d = await res.json().catch(() => ({})); toast.error(d.error || "تعذّر الحفظ"); }
+    } catch { toast.error("تعذّر الاتصال"); }
+    setSaving(false);
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
+      <div className="bg-white dark:bg-gray-900 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold">{kind === "invoice" ? "فاتورة شراء جديدة" : "تسجيل دفعة للمورد"}</h3>
+          <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">المبلغ (ر.ع)</label>
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" className="field font-mono-en text-center text-lg" placeholder="0.000" autoFocus />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">التاريخ</label>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field font-mono-en" />
+        </div>
+        {kind === "invoice" ? (
+          <div>
+            <label className="block text-sm font-semibold text-gray-600 mb-1">رقم الفاتورة (اختياري)</label>
+            <input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} className="field" />
+          </div>
+        ) : (
+          <div>
+            <label className="block text-sm font-semibold text-gray-600 mb-1">طريقة الدفع</label>
+            <select value={method} onChange={(e) => setMethod(e.target.value)} className="field">
+              <option value="cash">نقدًا</option>
+              <option value="bank">بنك</option>
+              <option value="transfer">تحويل</option>
+              <option value="cheque">شيك</option>
+            </select>
+          </div>
+        )}
+        <div>
+          <label className="block text-sm font-semibold text-gray-600 mb-1">البيان / ملاحظة</label>
+          <input value={note} onChange={(e) => setNote(e.target.value)} className="field" placeholder="تفاصيل..." />
+        </div>
+        <button onClick={save} disabled={saving} className={cn("w-full font-bold py-3 rounded-lg text-sm text-white disabled:opacity-50", kind === "invoice" ? "bg-gray-900 dark:bg-gray-700" : "bg-green-600")}>
+          {saving ? "جارٍ الحفظ..." : kind === "invoice" ? "حفظ الفاتورة" : "تأكيد الدفعة"}
+        </button>
+      </div>
     </div>
   );
 }
