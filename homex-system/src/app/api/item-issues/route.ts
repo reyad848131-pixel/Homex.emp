@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
     });
     return NextResponse.json(issues);
   }
-  return NextResponse.json({ error: "itemId أو open مطلوب" }, { status: 400 });
+  return NextResponse.json({ error: await tmsg("itemId أو open مطلوب") }, { status: 400 });
 }
 
 export async function POST(req: NextRequest) {
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const itemId = String(body.itemId || "");
   const note = String(body.note || "").trim();
-  if (!itemId || !note) return NextResponse.json({ error: "itemId والملاحظة مطلوبان" }, { status: 400 });
+  if (!itemId || !note) return NextResponse.json({ error: await tmsg("itemId والملاحظة مطلوبان") }, { status: 400 });
   const issue = await prisma.itemIssue.create({
     data: { itemId, note, photoUrl: typeof body.photoUrl === "string" && body.photoUrl ? body.photoUrl : null, createdBy: a.user.id },
   });

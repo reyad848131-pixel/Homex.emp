@@ -5,6 +5,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 import { logAction } from "@/lib/audit";
+import { tmsg } from "@/lib/i18n-server";
 
 function adminOnly(user: any) {
   return user?.role === "admin" || user?.role === "ceo";
@@ -16,7 +17,7 @@ async function checkPasscode(req: NextRequest): Promise<NextResponse | null> {
   if (!hash) return null;
   const provided = req.headers.get("x-import-passcode") || "";
   const ok = provided && (await bcrypt.compare(provided, hash));
-  if (!ok) return NextResponse.json({ error: "كلمة سر الاستيراد مطلوبة", code: "passcode" }, { status: 403 });
+  if (!ok) return NextResponse.json({ error: await tmsg("كلمة سر الاستيراد مطلوبة"), code: "passcode" }, { status: 403 });
   return null;
 }
 
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
       where: { importBatch: batch },
       select: { id: true, quoteNumber: true, deliveryDate: true },
     });
-    if (rows.length === 0) return NextResponse.json({ error: "لا توجد طلبات في هذه الدفعة" }, { status: 404 });
+    if (rows.length === 0) return NextResponse.json({ error: await tmsg("لا توجد طلبات في هذه الدفعة") }, { status: 404 });
 
     // Year for the whole batch = the most common delivery year (fallback: now).
     const yearCounts = new Map<number, number>();

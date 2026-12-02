@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     const nameCol = findCol(headers, ["عميل", "اسم", "customer", "name", "الزبون"]);
     const dateCol = findCol(headers, ["تاريخ", "date", "يوم التوصيل", "التوصيل"]);
     if (idCol < 0 && phoneCol < 0 && nameCol < 0) {
-      return NextResponse.json({ error: "ما لقيت عمود للعميل — لازم عمود: رقم الكوتيشن أو الهاتف أو الاسم" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("ما لقيت عمود للعميل — لازم عمود: رقم الكوتيشن أو الهاتف أو الاسم") }, { status: 400 });
     }
 
     const cell = (row: ExcelJS.Row, idx: number) => (idx >= 0 ? (row.getCell(idx + 1).value ?? "") : "");

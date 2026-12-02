@@ -129,6 +129,23 @@ const EN: Record<string, string> = {
 
   // ── Purchasing / curtains ──
   "رقم الطلب": "Order number",
+  "طلب مرتبط بكوتيشن — يُحذف من الكوتيشن": "This order is linked to a quote — delete it from the quote",
+
+  // ── Import / passcodes ──
+  "كلمة سر الاستيراد مطلوبة": "Import passcode is required",
+  "كلمة السر قصيرة (4 أحرف على الأقل)": "Passcode too short (at least 4 characters)",
+  "كلمة المرور يجب أن تكون 4 خانات على الأقل": "Password must be at least 4 characters",
+  "كلمة المرور غير صحيحة": "Incorrect password",
+  "كلمة السر الحالية غير صحيحة": "Current passcode is incorrect",
+  "مفتاح الاسترجاع قصير (8 أحرف على الأقل)": "Recovery key too short (at least 8 characters)",
+  "لا يوجد مفتاح استرجاع معيّن": "No recovery key is set",
+  "مفتاح الاسترجاع غير صحيح": "Incorrect recovery key",
+  "لا توجد طلبات في هذه الدفعة": "No orders in this batch",
+  "ما لقيت عمود للعميل — لازم عمود: رقم الكوتيشن أو الهاتف أو الاسم": "No customer column found — a column is required: quote number, phone, or name",
+
+  // ── Item tasks / issues ──
+  "itemId أو open مطلوب": "itemId or open is required",
+  "itemId والملاحظة مطلوبان": "itemId and the note are required",
 };
 
 export function tm(msg: string, locale: Locale): string {

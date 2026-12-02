@@ -10,6 +10,7 @@ import {
   type ImportField, type MappedRow,
 } from "@/lib/import";
 import { VALID_WORK_STATUSES } from "@/lib/types";
+import { tmsg } from "@/lib/i18n-server";
 
 function adminOnly(user: any) {
   return user?.role === "admin" || user?.role === "ceo";
@@ -23,7 +24,7 @@ async function checkPasscode(req: NextRequest): Promise<NextResponse | null> {
   if (!hash) return null; // no passcode configured → not gated
   const provided = req.headers.get("x-import-passcode") || "";
   const ok = provided && (await bcrypt.compare(provided, hash));
-  if (!ok) return NextResponse.json({ error: "كلمة سر الاستيراد مطلوبة", code: "passcode" }, { status: 403 });
+  if (!ok) return NextResponse.json({ error: await tmsg("كلمة سر الاستيراد مطلوبة"), code: "passcode" }, { status: 403 });
   return null;
 }
 

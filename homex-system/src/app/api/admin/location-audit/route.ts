@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const passcode = String(body.passcode || "").trim();
   if (passcode.length < 4) {
-    return NextResponse.json({ error: "كلمة المرور يجب أن تكون 4 خانات على الأقل" }, { status: 400 });
+    return NextResponse.json({ error: await tmsg("كلمة المرور يجب أن تكون 4 خانات على الأقل") }, { status: 400 });
   }
 
   // First time: whatever is entered becomes the private passcode. Afterwards it
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     firstTime = true;
   } else {
     const ok = await bcrypt.compare(passcode, hash);
-    if (!ok) return NextResponse.json({ error: "كلمة المرور غير صحيحة" }, { status: 401 });
+    if (!ok) return NextResponse.json({ error: await tmsg("كلمة المرور غير صحيحة") }, { status: 401 });
     const newPass = String(body.newPasscode || "").trim();
     if (newPass && newPass.length >= 4) {
       await setSetting(PASS_KEY, await bcrypt.hash(newPass, 10));
