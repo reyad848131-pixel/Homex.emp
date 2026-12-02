@@ -10,6 +10,7 @@ import { spreadAdditionalFee } from "@/lib/quote-calc";
 import QRCode from "qrcode";
 import { applyQuoteLocation } from "@/lib/quote-location";
 import { translateItemDesc } from "@/lib/item-desc-i18n";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { getLocale, type Locale } from "@/lib/i18n-server";
 
 // Official quotation document (premium redesign). Rendered on screen (with the
@@ -378,7 +379,7 @@ ${opts.toolbar || ""}
       <div class="meta-k">${D("إلى العميل", "To customer")}</div>
       <div class="meta-name">${esc(quotation.customer.name)}</div>
       <div class="meta-line num">${esc(quotation.customer.phoneCode)} ${esc(quotation.customer.phone)}</div>
-      <div class="meta-line">${esc(quotation.customer.governorate)} – ${esc(quotation.customer.wilayat)}</div>
+      <div class="meta-line">${esc(govLabel(quotation.customer.governorate, locale))} – ${esc(wilayatLabel(quotation.customer.wilayat, locale))}</div>
       ${quotation.customer.address ? `<div class="meta-line">${esc(quotation.customer.address)}</div>` : ""}
     </div>
   </div>

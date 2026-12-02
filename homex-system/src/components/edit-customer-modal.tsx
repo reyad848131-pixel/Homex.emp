@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GOVERNORATES } from "@/lib/types";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { X, Save } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { normalizePhone } from "@/lib/text";
@@ -22,7 +23,7 @@ interface Props {
 
 export function EditCustomerModal({ customer, onClose }: Props) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [form, setForm] = useState({
     name: customer.name,
     phone: customer.phone,
@@ -103,7 +104,7 @@ export function EditCustomerModal({ customer, onClose }: Props) {
                 onChange={(e) => setForm({ ...form, governorate: e.target.value, wilayat: "" })}
                 className="field">
                 <option value="">{t("choose")}</option>
-                {Object.keys(GOVERNORATES).map((g) => <option key={g} value={g}>{g}</option>)}
+                {Object.keys(GOVERNORATES).map((g) => <option key={g} value={g}>{govLabel(g, locale)}</option>)}
               </select>
             </div>
             <div>
@@ -111,7 +112,7 @@ export function EditCustomerModal({ customer, onClose }: Props) {
               <select value={form.wilayat} onChange={(e) => setForm({ ...form, wilayat: e.target.value })}
                 className="field disabled:opacity-60 disabled:bg-gray-50 dark:disabled:bg-gray-900/40" disabled={!form.governorate}>
                 <option value="">{t("choose")}</option>
-                {wilayats.map((w) => <option key={w} value={w}>{w}</option>)}
+                {wilayats.map((w) => <option key={w} value={w}>{wilayatLabel(w, locale)}</option>)}
               </select>
             </div>
           </div>

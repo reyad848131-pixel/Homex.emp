@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, use } from "react";
 import { useRouter } from "next/navigation";
 import { GOVERNORATES } from "@/lib/types";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { normalizePhone } from "@/lib/text";
@@ -511,7 +512,7 @@ export default function EditQuotationPage({ params }: { params: Promise<{ id: st
               <select value={customer.governorate} onChange={(e) => setCustomer({ ...customer, governorate: e.target.value, wilayat: "" })}
                 className={fieldBase}>
                 <option value="">{t("chooseGovernorate")}</option>
-                {Object.keys(GOVERNORATES).map((g) => <option key={g} value={g}>{g}</option>)}
+                {Object.keys(GOVERNORATES).map((g) => <option key={g} value={g}>{govLabel(g, locale)}</option>)}
               </select>
             </div>
             <div>
@@ -519,7 +520,7 @@ export default function EditQuotationPage({ params }: { params: Promise<{ id: st
               <select value={customer.wilayat} onChange={(e) => setCustomer({ ...customer, wilayat: e.target.value })}
                 className={cn(fieldBase, "disabled:opacity-60 disabled:bg-gray-50 dark:disabled:bg-gray-900/40")} disabled={!customer.governorate}>
                 <option value="">{t("chooseWilayat")}</option>
-                {wilayats.map((w) => <option key={w} value={w}>{w}</option>)}
+                {wilayats.map((w) => <option key={w} value={w}>{wilayatLabel(w, locale)}</option>)}
               </select>
             </div>
           </div>
@@ -739,8 +740,8 @@ export default function EditQuotationPage({ params }: { params: Promise<{ id: st
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div><span className="text-gray-400">{t("nameColon")}</span> <span className="font-bold">{customer.name}</span></div>
               <div><span className="text-gray-400">{t("phoneColon")}</span> <span className="font-bold font-mono-en">{customer.phoneCode} {customer.phone}</span></div>
-              <div><span className="text-gray-400">{t("governorateColon")}</span> <span className="font-bold">{customer.governorate}</span></div>
-              <div><span className="text-gray-400">{t("wilayatColon")}</span> <span className="font-bold">{customer.wilayat}</span></div>
+              <div><span className="text-gray-400">{t("governorateColon")}</span> <span className="font-bold">{govLabel(customer.governorate, locale)}</span></div>
+              <div><span className="text-gray-400">{t("wilayatColon")}</span> <span className="font-bold">{wilayatLabel(customer.wilayat, locale)}</span></div>
               {deliveryDate && <div><span className="text-gray-400">{t("deliveryDateColon")}</span> <span className="font-bold font-mono-en">{deliveryDate}</span></div>}
             </div>
           </div>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
 import { useToast } from "@/components/toast";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 interface DeletedQuote {
   id: string; quoteNumber: string; total: number; status: string;
@@ -156,7 +157,7 @@ export default function TrashPage() {
               <div key={c.id} className={card}>
                 <div className="min-w-0">
                   <p className="font-bold text-gray-800 dark:text-gray-100">{displayName(c.name, locale)}</p>
-                  <p className="text-sm text-gray-500 truncate font-mono-en">{c.phone} · {c.governorate} — {c.wilayat}</p>
+                  <p className="text-sm text-gray-500 truncate font-mono-en">{c.phone} · {govLabel(c.governorate, locale)} — {wilayatLabel(c.wilayat, locale)}</p>
                   <p className="text-xs text-gray-400 mt-0.5">{t("deletedByLabel")}: {c.deletedByName || "—"} · {fmtDate(c.deletedAt)}</p>
                 </div>
                 {rowActions("customer", c.id)}

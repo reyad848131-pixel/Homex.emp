@@ -5,6 +5,7 @@ import { BarChart3, TrendingUp, Users, MapPin, FileText, Calendar, Printer, Truc
 import { cn } from "@/lib/utils";
 import { STATUS_MAP } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
+import { govLabel } from "@/lib/oman-locations-i18n";
 import { displayName } from "@/lib/translit";
 import { WorkerProductivity } from "./worker-productivity";
 
@@ -418,7 +419,7 @@ export default function ReportsPage() {
           {data.governorateCounts.map((gov) => (
             <div key={gov.name} className="border border-gray-100 rounded p-3 text-center">
               <p className="text-lg font-black font-mono-en">{gov.count}</p>
-              <p className="text-xs text-gray-500 font-semibold mt-0.5">{gov.name}</p>
+              <p className="text-xs text-gray-500 font-semibold mt-0.5">{govLabel(gov.name, locale)}</p>
               <div className="h-1 bg-gray-100 rounded-full mt-2 overflow-hidden">
                 <div
                   className="h-full bg-blue-500 rounded-full"

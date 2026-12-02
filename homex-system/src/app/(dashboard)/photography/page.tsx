@@ -8,6 +8,7 @@ import { displayName } from "@/lib/translit";
 import { useDebouncedValue } from "@/lib/hooks";
 import { useToast } from "@/components/toast";
 import { CardsSkeleton } from "@/components/skeleton";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import {
   Camera, Check, FileText, Search,
   MapPin, User, RotateCcw, Package, CalendarDays,
@@ -184,7 +185,7 @@ export default function PhotographyPage() {
               {/* Area */}
               <p className="text-xs text-gray-500 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
-                {q.customer.governorate} — {q.customer.wilayat}
+                {govLabel(q.customer.governorate, locale)} — {wilayatLabel(q.customer.wilayat, locale)}
                 {q.customer.address ? ` · ${q.customer.address}` : ""}
               </p>
 

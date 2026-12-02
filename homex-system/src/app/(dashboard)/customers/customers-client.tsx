@@ -6,6 +6,7 @@ import { Users, Phone, MapPin, Search, Download } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
 import { EmptyState } from "@/components/empty-state";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 interface Customer {
   id: string;
@@ -97,7 +98,7 @@ export function CustomersClient({ customers }: { customers: Customer[] }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5" />
-                  <span>{c.governorate} - {c.wilayat}</span>
+                  <span>{govLabel(c.governorate, locale)} - {wilayatLabel(c.wilayat, locale)}</span>
                 </div>
               </div>
             </Link>

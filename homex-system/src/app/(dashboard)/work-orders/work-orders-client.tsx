@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { initials } from "@/lib/workers";
 import { displayName } from "@/lib/translit";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 interface WorkerLite { id: string; name: string; color: string }
 interface ItemTask {
@@ -670,7 +671,7 @@ export function WorkOrdersClient({ initialData }: { initialData: { quotations: W
                         <p className="text-xs text-gray-400 font-bold mb-1">{t("customer")}</p>
                         <p className="text-sm font-semibold">{displayName(q.customer.name, locale)}</p>
                         <p className="text-xs text-gray-500 font-mono-en">{q.customer.phoneCode} {q.customer.phone}</p>
-                        <p className="text-xs text-gray-500">{q.customer.governorate} – {q.customer.wilayat}</p>
+                        <p className="text-xs text-gray-500">{govLabel(q.customer.governorate, locale)} – {wilayatLabel(q.customer.wilayat, locale)}</p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-400 font-bold mb-1">{t("orderDetails")}</p>

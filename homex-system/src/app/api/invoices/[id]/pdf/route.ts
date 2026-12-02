@@ -9,6 +9,7 @@ import {
 } from "@/lib/pdf-brand";
 import { spreadAdditionalFee } from "@/lib/quote-calc";
 import { translateItemDesc } from "@/lib/item-desc-i18n";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { getLocale } from "@/lib/i18n-server";
 
 // GCC/ZATCA-style TLV field: tag + length + UTF-8 value.
@@ -121,7 +122,7 @@ ${pdfToolbar(`/quotations/${q.id}`)}
       <div class="meta-k">${D("إلى العميل", "To customer")}</div>
       <div class="meta-name">${esc(q.customer.name)}</div>
       <div class="meta-line num">${esc(q.customer.phoneCode)} ${esc(q.customer.phone)}</div>
-      <div class="meta-line">${esc(q.customer.governorate)} – ${esc(q.customer.wilayat)}</div>
+      <div class="meta-line">${esc(govLabel(q.customer.governorate, locale))} – ${esc(wilayatLabel(q.customer.wilayat, locale))}</div>
       ${q.customer.address ? `<div class="meta-line">${esc(q.customer.address)}</div>` : ""}
     </div>
   </div>

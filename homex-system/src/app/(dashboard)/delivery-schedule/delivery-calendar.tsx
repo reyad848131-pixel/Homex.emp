@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, type Dispatch, type SetStateAction } from 
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { useDebouncedValue } from "@/lib/hooks";
 import { displayName } from "@/lib/translit";
 import { Phone, MessageCircle, FileText, X, User, Plus, Loader2, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
@@ -70,7 +71,7 @@ function Chip({ it, ctx, day }: { it: CalItem; ctx: CalCtx; day: Date }) {
       draggable={ctx.canEdit}
       onDragStart={() => ctx.setDragId(it.id)}
       onDragEnd={() => { ctx.setDragId(null); ctx.setOverKey(null); }}
-      title={`${displayName(it.name, ctx.locale)} — ${it.wilayat}${it.time ? " · " + it.time : ""} · ${it.driver}`}
+      title={`${displayName(it.name, ctx.locale)} — ${wilayatLabel(it.wilayat, ctx.locale)}${it.time ? " · " + it.time : ""} · ${it.driver}`}
       className={cn(
         "rounded-md border border-gray-200 dark:border-gray-700 border-s-[3px] px-1.5 py-1 transition-all hover:shadow-sm",
         ctx.canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
@@ -82,7 +83,7 @@ function Chip({ it, ctx, day }: { it: CalItem; ctx: CalCtx; day: Date }) {
         <span className="truncate">{displayName(it.name, ctx.locale)}</span>
         {span > 1 && <span className="shrink-0 text-[8.5px] font-mono-en font-bold text-white bg-[#8b9a7b] rounded px-1 leading-tight">{idx}/{span}</span>}
       </div>
-      <div className="text-[10px] text-gray-500 truncate">{it.wilayat}{it.time ? <span className="font-mono-en"> · {it.time}</span> : null}</div>
+      <div className="text-[10px] text-gray-500 truncate">{wilayatLabel(it.wilayat, ctx.locale)}{it.time ? <span className="font-mono-en"> · {it.time}</span> : null}</div>
     </div>
   );
 }
@@ -390,7 +391,7 @@ export function DeliveryCalendar({
                       {displayName(q.customer?.name || "—", locale)} <span className="font-mono-en text-xs text-gray-400">{q.quoteNumber}</span>
                       {q.dispatchDate && <span className="shrink-0 inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 px-1.5 py-0.5 rounded-full"><CalendarCheck className="w-2.5 h-2.5" />{t("dcAlreadyScheduled")}</span>}
                     </div>
-                    <div className="text-[11px] text-gray-400">{q.customer?.governorate} — {q.customer?.wilayat}{q.deliveryDate ? <span className="font-mono-en"> · {t("dcPlanned")} {new Date(q.deliveryDate).toLocaleDateString("en-GB")}</span> : ""}</div>
+                    <div className="text-[11px] text-gray-400">{govLabel(q.customer?.governorate, locale)} — {wilayatLabel(q.customer?.wilayat, locale)}{q.deliveryDate ? <span className="font-mono-en"> · {t("dcPlanned")} {new Date(q.deliveryDate).toLocaleDateString("en-GB")}</span> : ""}</div>
                   </div>
                   <button onClick={() => scheduleReady(q.id)} className="shrink-0 flex items-center gap-1 text-xs font-bold text-white bg-[#8b9a7b] hover:bg-[#6f7e62] px-3 py-1.5 rounded-lg"><Plus className="w-3.5 h-3.5" />{t("dcAddToDay")}</button>
                 </div>
@@ -424,7 +425,7 @@ export function DeliveryCalendar({
                           <div className="font-bold text-gray-900 dark:text-white flex items-center gap-1">
                             {it.status === "delivered" && <span className="text-emerald-600">✔</span>}{displayName(it.name, locale)}
                           </div>
-                          <div className="text-xs text-gray-500 mt-0.5">{it.governorate} — {it.wilayat} · <span className="font-mono-en">{it.quoteNumber}</span></div>
+                          <div className="text-xs text-gray-500 mt-0.5">{govLabel(it.governorate, locale)} — {wilayatLabel(it.wilayat, locale)} · <span className="font-mono-en">{it.quoteNumber}</span></div>
                           <div className="text-xs text-gray-400 mt-1 flex items-center gap-3 flex-wrap">
                             {it.time && <span className="font-mono-en">{it.time}</span>}
                             <span className="flex items-center gap-1"><User className="w-3 h-3" />{it.driver}</span>

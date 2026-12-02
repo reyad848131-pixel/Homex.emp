@@ -12,6 +12,7 @@ import { useToast } from "@/components/toast";
 import { EmptyState } from "@/components/empty-state";
 import { TableSkeleton } from "@/components/skeleton";
 import { DateDrillNav } from "@/components/date-drill-nav";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 const STATUS_KEYS: Record<string, TranslationKey> = {
   all: "statusAll",
@@ -318,9 +319,9 @@ export function QuotationsClient({ initialData }: { initialData: { quotations: Q
                         <p className="text-xs text-gray-400 font-mono-en">{q.customer.phone}</p>
                       </td>
                       <td className="p-3 text-gray-500">
-                        <p>{q.customer.wilayat || q.customer.governorate || "—"}</p>
+                        <p>{wilayatLabel(q.customer.wilayat, locale) || govLabel(q.customer.governorate, locale) || "—"}</p>
                         {q.customer.wilayat && q.customer.governorate && (
-                          <p className="text-xs text-gray-400">{q.customer.governorate}</p>
+                          <p className="text-xs text-gray-400">{govLabel(q.customer.governorate, locale)}</p>
                         )}
                       </td>
                       <td className="p-3 font-mono-en text-gray-500">{q._count.items}</td>

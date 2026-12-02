@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Inbox, Phone, MapPin, Check, UserPlus, Archive, Loader2, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { displayName } from "@/lib/translit";
 
 interface Lead {
@@ -173,7 +174,7 @@ export default function LeadsPage() {
                     </div>
                     <div className="flex items-center gap-4 mt-2 text-sm text-gray-600 dark:text-gray-400 flex-wrap">
                       {l.phone && <a href={`tel:${l.phone}`} className="flex items-center gap-1 font-mono-en hover:text-emerald-600"><Phone className="w-3.5 h-3.5" />{l.phone}</a>}
-                      {(l.governorate || l.wilayat) && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{[l.governorate, l.wilayat].filter(Boolean).join(" – ")}</span>}
+                      {(l.governorate || l.wilayat) && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{[govLabel(l.governorate, locale), wilayatLabel(l.wilayat, locale)].filter(Boolean).join(" – ")}</span>}
                       <span className="text-xs text-gray-400 font-mono-en">{new Date(l.createdAt).toLocaleString(locale === "en" ? "en-US" : "ar")}</span>
                     </div>
                     {l.message && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded p-2.5">{l.message}</p>}

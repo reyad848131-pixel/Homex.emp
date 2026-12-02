@@ -11,6 +11,7 @@ import { daysUntil, URGENCY_GROUPS, NEUTRAL_TONE, daysRemainingLabel } from "@/l
 import { renderWaTemplate, waLinkFor, DEFAULT_WA_DELIVERY } from "@/lib/wa";
 import { DateDrillNav } from "@/components/date-drill-nav";
 import { DeliveryCalendar, type CalItem } from "./delivery-calendar";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import {
   CalendarClock, Phone, MessageCircle, Check, FileText, Search,
   MapPin, Clock, Package, Truck, Printer, Wallet, User, CalendarDays,
@@ -262,7 +263,7 @@ export default function DeliverySchedulePage() {
     if (view === "area") {
       const byArea: Record<string, DeliveryQuotation[]> = {};
       for (const q of visible) {
-        const key = `${q.customer.governorate} — ${q.customer.wilayat}`;
+        const key = `${govLabel(q.customer.governorate, locale)} — ${wilayatLabel(q.customer.wilayat, locale)}`;
         (byArea[key] ||= []).push(q);
       }
       return Object.entries(byArea)
@@ -466,7 +467,7 @@ export default function DeliverySchedulePage() {
                             )}
                           </div>
                           <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1 flex-wrap">
-                            <MapPin className="w-3 h-3" /> {q.customer.governorate} — {q.customer.wilayat}
+                            <MapPin className="w-3 h-3" /> {govLabel(q.customer.governorate, locale)} — {wilayatLabel(q.customer.wilayat, locale)}
                             <span className="mx-1">·</span>
                             <span className="font-mono-en">{q.quoteNumber}</span>
                           </p>

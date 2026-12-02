@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { normalizePhone } from "@/lib/text";
 import { GOVERNORATES } from "@/lib/types";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
 import { useToast } from "@/components/toast";
@@ -195,14 +196,14 @@ export default function ServiceRequestsPage() {
                 <label className="block text-sm font-semibold text-gray-600 mb-1.5">{t("governorateReq")}</label>
                 <select value={form.governorate} onChange={(e) => setForm({ ...form, governorate: e.target.value, wilayat: "" })} className="field">
                   <option value="">{t("chooseGovernorate")}</option>
-                  {Object.keys(GOVERNORATES).map((g) => <option key={g} value={g}>{g}</option>)}
+                  {Object.keys(GOVERNORATES).map((g) => <option key={g} value={g}>{govLabel(g, locale)}</option>)}
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-600 mb-1.5">{t("wilayatReq")}</label>
                 <select value={form.wilayat} onChange={(e) => setForm({ ...form, wilayat: e.target.value })} className="field disabled:opacity-60" disabled={!form.governorate}>
                   <option value="">{t("chooseWilayat")}</option>
-                  {wilayats.map((w) => <option key={w} value={w}>{w}</option>)}
+                  {wilayats.map((w) => <option key={w} value={w}>{wilayatLabel(w, locale)}</option>)}
                 </select>
               </div>
             </div>
@@ -255,7 +256,7 @@ export default function ServiceRequestsPage() {
                       <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full border", STATUS_TONE[r.status])}>{t(STATUS_KEY[r.status])}</span>
                     </div>
                     <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1 flex-wrap">
-                      <MapPin className="w-3 h-3" /> {cust?.governorate} — {cust?.wilayat}
+                      <MapPin className="w-3 h-3" /> {govLabel(cust?.governorate, locale)} — {wilayatLabel(cust?.wilayat, locale)}
                       <span className="mx-1">·</span>
                       {r.quotation
                         ? <span className="font-mono-en">{r.quotation.quoteNumber}</span>

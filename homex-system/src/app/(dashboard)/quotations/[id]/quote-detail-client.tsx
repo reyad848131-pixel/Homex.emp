@@ -16,6 +16,7 @@ import {
   CreditCard, Plus, Banknote, RotateCcw, Receipt, MessageSquare, AlertCircle, Share2, Users,
 } from "lucide-react";
 import Link from "next/link";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 interface QuotationDetail {
   id: string;
@@ -715,7 +716,7 @@ export default function QuoteDetailClient({
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-500">
                 <MapPin className="w-4 h-4" />
-                <span>{q.customer.governorate} - {q.customer.wilayat}</span>
+                <span>{govLabel(q.customer.governorate, locale)} - {wilayatLabel(q.customer.wilayat, locale)}</span>
               </div>
             </div>
             <div className="border-t border-gray-100 mt-4 pt-4 space-y-3">
@@ -1136,7 +1137,7 @@ export default function QuoteDetailClient({
                     <button key={c.id} disabled={reassignBusy} onClick={() => doReassign({ customerId: c.id }, c.name)}
                       className="w-full text-right p-2.5 rounded-lg border border-gray-100 dark:border-gray-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 disabled:opacity-50">
                       <p className="text-sm font-bold">{displayName(c.name, locale)}</p>
-                      <p className="text-xs text-gray-400 font-mono-en">{c.phone} · {c.governorate}</p>
+                      <p className="text-xs text-gray-400 font-mono-en">{c.phone} · {govLabel(c.governorate, locale)}</p>
                     </button>
                   ))}
                 </div>
@@ -1198,7 +1199,7 @@ export default function QuoteDetailClient({
             <h3 className="font-bold text-gray-500 text-xs uppercase mb-2">{t("customerInfo")}</h3>
             <p className="font-bold text-lg">{displayName(q.customer.name, locale)}</p>
             <p className="text-gray-600">{q.customer.phoneCode} {q.customer.phone}</p>
-            <p className="text-gray-600">{q.customer.governorate} - {q.customer.wilayat}</p>
+            <p className="text-gray-600">{govLabel(q.customer.governorate, locale)} - {wilayatLabel(q.customer.wilayat, locale)}</p>
           </div>
           <div className="text-left">
             <h3 className="font-bold text-gray-500 text-xs uppercase mb-2">{t("quoteDetails")}</h3>

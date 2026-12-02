@@ -9,6 +9,7 @@ import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
 import { STATUS_MAP } from "@/lib/types";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 const STATUS_KEYS: Record<string, TranslationKey> = {
   draft: "statusDraft",
@@ -112,7 +113,7 @@ export function CustomerDetailClient({ data }: { data: CustomerData }) {
             </div>
             <div className="flex items-center gap-3">
               <MapPin className="w-4 h-4 text-gray-400" />
-              <span className="text-sm">{data.governorate} - {data.wilayat}</span>
+              <span className="text-sm">{govLabel(data.governorate, locale)} - {wilayatLabel(data.wilayat, locale)}</span>
             </div>
             {data.address && (
               <div className="flex items-center gap-3">

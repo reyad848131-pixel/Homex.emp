@@ -11,6 +11,7 @@ import { ItemIssuesPanel } from "@/components/item-issues-panel";
 import { ItemQcPanel } from "@/components/item-qc-panel";
 import { ItemStagesPanel, type StageRow } from "@/components/item-stages-panel";
 import { MaterialControl } from "@/components/material-control";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 interface Data {
   id: string; description: string; quantity: number; categoryId: string;
@@ -59,7 +60,7 @@ export function ItemPageClient({ data }: { data: Data }) {
             <ItemDescBlock text={data.description} />
             <p className="text-sm font-bold text-gray-700 dark:text-gray-200 mt-3">{displayName(data.customerName, locale)}</p>
             <div className="text-xs text-gray-500 space-y-1 mt-1">
-              {(data.governorate || data.wilayat) && <p className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {data.governorate} — {data.wilayat}</p>}
+              {(data.governorate || data.wilayat) && <p className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {govLabel(data.governorate, locale)} — {wilayatLabel(data.wilayat, locale)}</p>}
               {data.phone && <p className="flex items-center gap-1 font-mono-en" dir="ltr"><Phone className="w-3.5 h-3.5" /> {data.phone}</p>}
               {data.deliveryDate && <p className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> {t("deliveryDate")}: <span className="font-mono-en">{new Date(data.deliveryDate).toLocaleDateString("en-GB")}</span></p>}
             </div>

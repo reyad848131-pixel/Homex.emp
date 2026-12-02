@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
 import { QuoteWorkPanel } from "@/components/quote-work-panel";
 import type { PItem } from "@/components/production-spec";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 interface Data {
   id: string; quoteNumber: string; deliveryDate: string | null; workStatus: string | null;
@@ -39,7 +40,7 @@ export function ProjectPageClient({ data }: { data: Data }) {
             <p className="text-lg font-bold text-gray-900 dark:text-white">{displayName(data.customerName, locale)}</p>
             <p className="text-sm font-mono-en text-teal-700 font-bold mt-0.5">{data.quoteNumber}</p>
             <div className="text-xs text-gray-500 space-y-1 mt-2">
-              {(data.governorate || data.wilayat) && <p className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {data.governorate} — {data.wilayat}</p>}
+              {(data.governorate || data.wilayat) && <p className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {govLabel(data.governorate, locale)} — {wilayatLabel(data.wilayat, locale)}</p>}
               {data.phone && <p className="flex items-center gap-1 font-mono-en" dir="ltr"><Phone className="w-3.5 h-3.5" /> {data.phone}</p>}
               {data.deliveryDate && <p className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> {t("deliveryDate")}: <span className="font-mono-en">{new Date(data.deliveryDate).toLocaleDateString("en-GB")}</span></p>}
             </div>
