@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { parseBody, customerUpdateSchema } from "@/lib/schemas";
 import { canManageCustomers, ownScopedOnly } from "@/lib/permissions";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function PATCH(
   req: NextRequest,
@@ -78,7 +79,7 @@ export async function DELETE(
     // so the soft-delete filter applies.
     const activeQuotes = await prisma.quotation.count({ where: { customerId: id } });
     if (activeQuotes > 0) {
-      return NextResponse.json({ error: "لا يمكن حذف عميل لديه عروض أسعار", code: "has_quotes" }, { status: 409 });
+      return NextResponse.json({ error: await tmsg("لا يمكن حذف عميل لديه عروض أسعار"), code: "has_quotes" }, { status: 409 });
     }
 
     await prisma.customer.update({ where: { id }, data: { deletedAt: new Date(), deletedBy: user.id } });

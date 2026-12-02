@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { tmsg } from "@/lib/i18n-server";
 
 // Public (token-gated, no login) customer decision on a shared quotation.
 // Only quotes that are still open can be accepted/declined by the customer.
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
     // Throttle repeated hits on the same token from the same client.
     if (!rateLimit(`quote-decision:${clientIp(req)}:${token}`, 10, 60_000)) {
-      return NextResponse.json({ error: "محاولات كثيرة، حاول لاحقاً" }, { status: 429 });
+      return NextResponse.json({ error: await tmsg("محاولات كثيرة، حاول لاحقاً") }, { status: 429 });
     }
 
     const body = await req.json().catch(() => ({}));
@@ -27,9 +28,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     if (action === "accept") {
       const nm = typeof body.signerName === "string" ? body.signerName.trim() : "";
       const sig = typeof body.signatureData === "string" ? body.signatureData : "";
-      if (!nm) return NextResponse.json({ error: "الاسم مطلوب" }, { status: 400 });
+      if (!nm) return NextResponse.json({ error: await tmsg("الاسم مطلوب") }, { status: 400 });
       if (!sig.startsWith("data:image/png;base64,") || sig.length > 600_000) {
-        return NextResponse.json({ error: "التوقيع غير صالح" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("التوقيع غير صالح") }, { status: 400 });
       }
       signerName = nm;
       signatureData = sig;

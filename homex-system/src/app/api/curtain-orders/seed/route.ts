@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { normalizeCredential } from "@/lib/text";
 import { SETTINGS_OWNER_CIVIL_IDS } from "@/lib/settings-access";
+import { tmsg } from "@/lib/i18n-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,7 +76,7 @@ async function guardedRun(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const user = session.user as { id: string; civilId: string };
   if (!SETTINGS_OWNER_CIVIL_IDS.includes(user.civilId)) {
-    return NextResponse.json({ error: "غير مصرّح — رياض وسالم فقط" }, { status: 403 });
+    return NextResponse.json({ error: await tmsg("غير مصرّح — رياض وسالم فقط") }, { status: 403 });
   }
   const result = await run(user.id);
   return NextResponse.json({ ok: true, ...result });

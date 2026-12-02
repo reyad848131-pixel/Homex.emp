@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getSetting, setSetting } from "@/lib/settings";
+import { tmsg } from "@/lib/i18n-server";
 
 const MAX_SIZE = 500 * 1024; // 500KB
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
@@ -33,10 +34,10 @@ export async function POST(req: NextRequest) {
 
     if (!file) return NextResponse.json({ error: "No file provided" }, { status: 400 });
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json({ error: "نوع الملف غير مدعوم. استخدم PNG أو JPG أو WebP" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("نوع الملف غير مدعوم. استخدم PNG أو JPG أو WebP") }, { status: 400 });
     }
     if (file.size > MAX_SIZE) {
-      return NextResponse.json({ error: "حجم الملف كبير جداً. الحد الأقصى 500KB" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("حجم الملف كبير جداً. الحد الأقصى 500KB") }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());

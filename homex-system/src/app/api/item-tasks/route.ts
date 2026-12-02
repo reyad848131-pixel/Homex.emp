@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { logAction } from "@/lib/audit";
+import { tmsg } from "@/lib/i18n-server";
 
 async function guard() {
   const session = await getAuth();
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     const ids: string[] = Array.isArray(body.quoteItemIds)
       ? body.quoteItemIds.map(String).filter(Boolean)
       : body.quoteItemId ? [String(body.quoteItemId)] : [];
-    if (!stage || ids.length === 0) return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+    if (!stage || ids.length === 0) return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
 
     // Next free sortOrder per item, so a bulk-added stage lands at each end.
     const lasts = await prisma.itemTask.groupBy({

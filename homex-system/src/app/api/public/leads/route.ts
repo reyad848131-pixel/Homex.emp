@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { notifyAdmins } from "@/lib/notifications";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { normalizePhone, stripInvisible } from "@/lib/text";
+import { tmsg } from "@/lib/i18n-server";
 
 // Public (no-login) intake for the company website's "request a quote" form.
 // The website lives on a different origin (Vercel), so this endpoint is
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
   try {
     // Throttle: max 5 submissions per IP per minute.
     if (!rateLimit(`lead:${clientIp(req)}`, 5, 60_000)) {
-      return json({ error: "محاولات كثيرة، حاول بعد قليل" }, 429);
+      return json({ error: await tmsg("محاولات كثيرة، حاول بعد قليل") }, 429);
     }
 
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
@@ -58,12 +59,12 @@ export async function POST(req: NextRequest) {
     if (clean(body.company, 100)) return json({ ok: true }); // silently accept & drop
 
     const name = clean(body.name, 120);
-    if (!name) return json({ error: "الاسم مطلوب" }, 400);
+    if (!name) return json({ error: await tmsg("الاسم مطلوب") }, 400);
 
     const phone = normalizePhone(String(body.phone ?? "")).slice(0, 20) || null;
     const message = clean(body.message, 2000) || null;
     if (!phone && !message) {
-      return json({ error: "أدخل رقم تواصل أو رسالة" }, 400);
+      return json({ error: await tmsg("أدخل رقم تواصل أو رسالة") }, 400);
     }
 
     const lead = await prisma.lead.create({
@@ -92,6 +93,6 @@ export async function POST(req: NextRequest) {
 
     return json({ ok: true, id: lead.id });
   } catch {
-    return json({ error: "تعذّر إرسال الطلب، حاول لاحقاً" }, 500);
+    return json({ error: await tmsg("تعذّر إرسال الطلب، حاول لاحقاً") }, 500);
   }
 }

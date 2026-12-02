@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { tmsg } from "@/lib/i18n-server";
 
 const STATUSES = ["new", "contacted", "converted", "archived"];
 
@@ -13,14 +14,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const { id } = await params;
     const lead = await prisma.lead.findUnique({ where: { id } });
-    if (!lead) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+    if (!lead) return NextResponse.json({ error: await tmsg("غير موجود") }, { status: 404 });
 
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
     // Convert to a customer, then mark the lead converted.
     if (body.action === "convert") {
       if (lead.convertedCustomerId) {
-        return NextResponse.json({ error: "تم تحويله مسبقاً", customerId: lead.convertedCustomerId }, { status: 409 });
+        return NextResponse.json({ error: await tmsg("تم تحويله مسبقاً"), customerId: lead.convertedCustomerId }, { status: 409 });
       }
       const customer = await prisma.customer.create({
         data: {
@@ -49,7 +50,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // Otherwise a plain status change (may carry a note too).
     const status = typeof body.status === "string" ? body.status : "";
     if (!STATUSES.includes(status)) {
-      return NextResponse.json({ error: "حالة غير صحيحة" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("حالة غير صحيحة") }, { status: 400 });
     }
     await prisma.lead.update({
       where: { id },
@@ -61,6 +62,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     });
     return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "خطأ في الخادم" }, { status: 500 });
+    return NextResponse.json({ error: await tmsg("خطأ في الخادم") }, { status: 500 });
   }
 }

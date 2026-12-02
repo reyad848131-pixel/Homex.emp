@@ -6,6 +6,7 @@ import { parseBody, paymentSchema } from "@/lib/schemas";
 import { roundMoney } from "@/lib/utils";
 import { isFinanciallyLocked } from "@/lib/quote-rules";
 import { userCan, ownScopedOnly } from "@/lib/permissions";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
     // payment), recording further payments requires the "payments" permission
     // (managers + accountant have it). Before lock, the quote owner may too.
     if (isFinanciallyLocked(quotation)) {
-      if (!canRecordPayments) return NextResponse.json({ error: "تسجيل الدفعات يتطلب صلاحية الدفعات", code: "locked" }, { status: 403 });
+      if (!canRecordPayments) return NextResponse.json({ error: await tmsg("تسجيل الدفعات يتطلب صلاحية الدفعات"), code: "locked" }, { status: 403 });
     } else if ((await ownScopedOnly(user.role)) && quotation.employeeId !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(payment, { status: 201 });
   } catch (e: any) {
     if (e?.code === "OVERPAY") {
-      return NextResponse.json({ error: "المبلغ يتجاوز المتبقي" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("المبلغ يتجاوز المتبقي") }, { status: 400 });
     }
     console.error("POST /api/payments error:", e);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

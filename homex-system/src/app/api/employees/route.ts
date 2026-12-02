@@ -7,6 +7,7 @@ import { getAllRoles } from "@/lib/permissions";
 import { normalizeCredential } from "@/lib/login-guard";
 import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function GET() {
   try {
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
     const user = session.user as any;
     // Creating users is owner-only (Riyad / Salim), not every admin.
     if (!canManageEmployees(user.civilId)) {
-      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("إدارة المستخدمين مخصّصة للمالكين فقط") }, { status: 403 });
     }
 
     const parsed = parseBody(employeeCreateSchema, await req.json());
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     const roles = await getAllRoles();
     const roleDef = roles.find((r) => r.key === role);
     if (!roleDef) {
-      return NextResponse.json({ error: "رتبة غير معروفة", code: "invalid" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("رتبة غير معروفة"), code: "invalid" }, { status: 400 });
     }
     // A singleton role (e.g. CEO) may be held by only one employee.
     if (roleDef.singleton && (await prisma.employee.count({ where: { role } })) > 0) {

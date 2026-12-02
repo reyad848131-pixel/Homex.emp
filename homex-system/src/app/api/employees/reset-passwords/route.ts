@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
+import { tmsg } from "@/lib/i18n-server";
 
 // Admin-only one-click reset: sets every OTHER employee's password to the
 // default scheme "Homex" + their civil ID (e.g. Homex1383). The acting admin
@@ -15,7 +16,7 @@ export async function POST() {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
     if (!canManageEmployees(user.civilId)) {
-      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("إدارة المستخدمين مخصّصة للمالكين فقط") }, { status: 403 });
     }
 
     const employees = await prisma.employee.findMany({

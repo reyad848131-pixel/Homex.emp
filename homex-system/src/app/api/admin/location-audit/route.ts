@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSetting, setSetting } from "@/lib/settings";
+import { tmsg } from "@/lib/i18n-server";
 
 // OWNER-ONLY, PASSWORD-GATED diagnostic (read-only). Restricted to the owner
 // (civil id 2016) AND a private passcode that only he sets — so even on his own
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const user = session.user as { civilId?: string };
   if (user.civilId !== OWNER_CIVIL_ID) {
-    return NextResponse.json({ error: "هذه الصفحة خاصة بالمالك فقط" }, { status: 403 });
+    return NextResponse.json({ error: await tmsg("هذه الصفحة خاصة بالمالك فقط") }, { status: 403 });
   }
 
   const body = await req.json().catch(() => ({}));

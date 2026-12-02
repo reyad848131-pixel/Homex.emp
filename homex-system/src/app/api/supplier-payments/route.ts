@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
 import { logAction } from "@/lib/audit";
+import { tmsg } from "@/lib/i18n-server";
 
 // Accounts-payable — payments we made to a supplier (lowers what we owe).
 async function guard() {
@@ -39,13 +40,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const supplierId = String(body.supplierId || "");
-    if (!supplierId) return NextResponse.json({ error: "المورد مطلوب" }, { status: 400 });
+    if (!supplierId) return NextResponse.json({ error: await tmsg("المورد مطلوب") }, { status: 400 });
     const supplier = await prisma.supplier.findUnique({ where: { id: supplierId }, select: { id: true } });
-    if (!supplier) return NextResponse.json({ error: "المورد غير موجود" }, { status: 404 });
+    if (!supplier) return NextResponse.json({ error: await tmsg("المورد غير موجود") }, { status: 404 });
 
     const amountRaw = typeof body.amount === "string" ? parseFloat(body.amount) : body.amount;
     const amount = Number(amountRaw);
-    if (!(Number.isFinite(amount) && amount > 0)) return NextResponse.json({ error: "أدخل مبلغًا صحيحًا" }, { status: 400 });
+    if (!(Number.isFinite(amount) && amount > 0)) return NextResponse.json({ error: await tmsg("أدخل مبلغًا صحيحًا") }, { status: 400 });
 
     const date = body.date ? new Date(body.date) : new Date();
     const method = PAYMENT_METHODS.includes(body.method) ? body.method : null;

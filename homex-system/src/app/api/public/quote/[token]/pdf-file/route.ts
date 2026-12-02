@@ -5,6 +5,7 @@ import { rateLimit, clientIp } from "@/lib/rate-limit";
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 import { buildQuotationPdfHtml } from "../../../../quotations/[id]/pdf/route";
+import { tmsg } from "@/lib/i18n-server";
 
 // Public (token-gated, no login) real PDF of a shared quotation, so the
 // customer can download the official document straight from the accept/sign
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     const { token } = await params;
     // Throttle: rendering spins up Chromium, so cap public hits per client/token.
     if (!rateLimit(`quote-pdf:${clientIp(req)}:${token}`, 20, 60_000)) {
-      return NextResponse.json({ error: "محاولات كثيرة، حاول لاحقاً" }, { status: 429 });
+      return NextResponse.json({ error: await tmsg("محاولات كثيرة، حاول لاحقاً") }, { status: 429 });
     }
 
     const quotation = await prisma.quotation.findFirst({

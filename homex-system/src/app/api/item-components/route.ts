@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
+import { tmsg } from "@/lib/i18n-server";
 
 const STATUSES = ["not_ordered", "ordered", "arrived", "installed"];
 
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   const a = await authUser();
   if (a.error) return a.error;
   const itemId = req.nextUrl.searchParams.get("itemId");
-  if (!itemId) return NextResponse.json({ error: "itemId مطلوب" }, { status: 400 });
+  if (!itemId) return NextResponse.json({ error: await tmsg("itemId مطلوب") }, { status: 400 });
   const components = await prisma.itemComponent.findMany({
     where: { itemId },
     orderBy: { createdAt: "asc" },
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (!(await canEdit(a.user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const body = await req.json();
   const itemId = String(body.itemId || "");
-  if (!itemId) return NextResponse.json({ error: "itemId مطلوب" }, { status: 400 });
+  if (!itemId) return NextResponse.json({ error: await tmsg("itemId مطلوب") }, { status: 400 });
   const rows: Array<{ catalogId?: string; name?: string }> = Array.isArray(body.items)
     ? body.items
     : [{ catalogId: body.catalogId, name: body.name }];
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest) {
     .map((r) => ({ name: String(r.name || "").trim(), catalogId: r.catalogId ? String(r.catalogId) : null }))
     .filter((r) => r.name)
     .map((r) => ({ itemId, name: r.name, catalogId: r.catalogId, updatedBy: a.user.id }));
-  if (data.length === 0) return NextResponse.json({ error: "لا عناصر" }, { status: 400 });
+  if (data.length === 0) return NextResponse.json({ error: await tmsg("لا عناصر") }, { status: 400 });
   await prisma.itemComponent.createMany({ data });
   const components = await prisma.itemComponent.findMany({ where: { itemId }, orderBy: { createdAt: "asc" } });
   return NextResponse.json(components, { status: 201 });
@@ -56,12 +57,12 @@ export async function PATCH(req: NextRequest) {
   if (!(await canEdit(a.user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const body = await req.json();
   const id = String(body.id || "");
-  if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
+  if (!id) return NextResponse.json({ error: await tmsg("id مطلوب") }, { status: 400 });
   const data: Record<string, unknown> = { updatedBy: a.user.id };
   if (typeof body.note === "string") data.note = body.note.trim() || null;
   if (body.status !== undefined) {
     const status = String(body.status);
-    if (!STATUSES.includes(status)) return NextResponse.json({ error: "حالة غير صحيحة" }, { status: 400 });
+    if (!STATUSES.includes(status)) return NextResponse.json({ error: await tmsg("حالة غير صحيحة") }, { status: 400 });
     data.status = status;
     const now = new Date();
     // Keep timestamps consistent with the status along the 4-stage flow
@@ -87,7 +88,7 @@ export async function DELETE(req: NextRequest) {
   if (a.error) return a.error;
   if (!(await canEdit(a.user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const id = req.nextUrl.searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
+  if (!id) return NextResponse.json({ error: await tmsg("id مطلوب") }, { status: 400 });
   await prisma.itemComponent.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

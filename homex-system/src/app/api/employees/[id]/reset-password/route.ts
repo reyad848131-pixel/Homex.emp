@@ -6,6 +6,7 @@ import { normalizeCredential } from "@/lib/text";
 import { SHORT_PWD_CIVIL_IDS } from "@/lib/password";
 import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
+import { tmsg } from "@/lib/i18n-server";
 
 // Admin-only single-employee password reset: sets the password to the default
 // scheme "Homex" + civil ID, clears any lockout/failed-attempt state, and
@@ -20,7 +21,7 @@ export async function POST(
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
     if (!canManageEmployees(user.civilId)) {
-      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("إدارة المستخدمين مخصّصة للمالكين فقط") }, { status: 403 });
     }
 
     const { id } = await params;

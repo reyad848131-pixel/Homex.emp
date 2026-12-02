@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { dayBounds, getAttendanceSession, isAttendanceOwner } from "@/lib/foreman";
+import { tmsg } from "@/lib/i18n-server";
 
 const VALID = ["present", "absent", "onsite"];
 const REASONS = ["vacation", "sick", "unexcused", "duty"];
@@ -14,7 +15,7 @@ async function guard() {
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const user = session.user as any;
   const ids = await foremanAccessIds().catch(() => [] as string[]);
-  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 }) };
+  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 }) };
   return { user };
 }
 
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
     const period = PERIODS.includes(String(body.period)) ? String(body.period) : "morning";
     const records: any[] = Array.isArray(body.records) ? body.records : [];
     const editNote = typeof body.editNote === "string" ? body.editNote.trim() : "";
-    if (!dateStr || records.length === 0) return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+    if (!dateStr || records.length === 0) return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
 
     const { start } = dayBounds(dateStr);
     const todayStart = dayBounds(new Date().toISOString().slice(0, 10)).start;
@@ -56,10 +57,10 @@ export async function POST(req: NextRequest) {
     // Past sessions are locked: only owners may change them, and only with a reason.
     if (isPast) {
       if (!isAttendanceOwner(user.civilId)) {
-        return NextResponse.json({ error: "تعديل أيام سابقة مسموح لرياض وسالم فقط", code: "owner_only" }, { status: 403 });
+        return NextResponse.json({ error: await tmsg("تعديل أيام سابقة مسموح لرياض وسالم فقط"), code: "owner_only" }, { status: 403 });
       }
       if (!editNote) {
-        return NextResponse.json({ error: "سبب التعديل مطلوب", code: "reason_required" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("سبب التعديل مطلوب"), code: "reason_required" }, { status: 400 });
       }
     }
 

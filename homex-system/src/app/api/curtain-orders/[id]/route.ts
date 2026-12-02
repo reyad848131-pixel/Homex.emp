@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { CURTAIN_WORK_STATUSES } from "@/lib/curtain-orders";
 import { normalizeCredential } from "@/lib/text";
+import { tmsg } from "@/lib/i18n-server";
 
 // Edit a curtain-order row. `id` is either a QUOTATION id (linked row — the
 // tracking fields are upserted onto its CurtainOrder) or a standalone
@@ -30,12 +31,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.manufacturer !== undefined) common.manufacturer = String(body.manufacturer || "").trim() || null;
     if (body.ourPrice !== undefined) {
       if (body.ourPrice === null || body.ourPrice === "") common.ourPrice = null;
-      else { const n = num(body.ourPrice); if (n === null) return NextResponse.json({ error: "سعر غير صالح" }, { status: 400 }); common.ourPrice = n; }
+      else { const n = num(body.ourPrice); if (n === null) return NextResponse.json({ error: await tmsg("سعر غير صالح") }, { status: 400 }); common.ourPrice = n; }
     }
     if (body.outsidePrice !== undefined) { const n = num(body.outsidePrice); common.outsidePrice = n ?? 0; }
     if (body.workStatus !== undefined) {
       const st = String(body.workStatus || "");
-      if (!(CURTAIN_WORK_STATUSES as readonly string[]).includes(st)) return NextResponse.json({ error: "حالة غير صالحة" }, { status: 400 });
+      if (!(CURTAIN_WORK_STATUSES as readonly string[]).includes(st)) return NextResponse.json({ error: await tmsg("حالة غير صالحة") }, { status: 400 });
       common.workStatus = st;
     }
 
@@ -52,7 +53,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
       if (body.deliveryDate !== undefined) {
         let dd: Date | null = null;
-        if (body.deliveryDate) { const d = new Date(body.deliveryDate); if (isNaN(d.getTime())) return NextResponse.json({ error: "تاريخ غير صالح" }, { status: 400 }); dd = d; }
+        if (body.deliveryDate) { const d = new Date(body.deliveryDate); if (isNaN(d.getTime())) return NextResponse.json({ error: await tmsg("تاريخ غير صالح") }, { status: 400 }); dd = d; }
         await prisma.quotation.update({ where: { id }, data: { deliveryDate: dd } });
       }
     } else {
@@ -67,9 +68,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (body.curtainCount !== undefined) { const n = num(body.curtainCount); data.curtainCount = n === null ? null : Math.round(n); }
       if (body.deliveryDate !== undefined) {
         if (!body.deliveryDate) data.deliveryDate = null;
-        else { const d = new Date(body.deliveryDate); if (isNaN(d.getTime())) return NextResponse.json({ error: "تاريخ غير صالح" }, { status: 400 }); data.deliveryDate = d; }
+        else { const d = new Date(body.deliveryDate); if (isNaN(d.getTime())) return NextResponse.json({ error: await tmsg("تاريخ غير صالح") }, { status: 400 }); data.deliveryDate = d; }
       }
-      if (Object.keys(data).length === 0) return NextResponse.json({ error: "لا يوجد تغيير" }, { status: 400 });
+      if (Object.keys(data).length === 0) return NextResponse.json({ error: await tmsg("لا يوجد تغيير") }, { status: 400 });
       await prisma.curtainOrder.update({ where: { id }, data });
     }
 

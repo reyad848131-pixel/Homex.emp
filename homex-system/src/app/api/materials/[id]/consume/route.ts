@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
+import { tmsg } from "@/lib/i18n-server";
 
 // Consume (صرف) from the store: lower the material's stock by the given
 // quantity and log the negative delta in the ledger. Used when a resource is
@@ -17,13 +18,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const { id } = await params;
     const body = await req.json();
     const qty = Number(body.quantity);
-    if (!Number.isFinite(qty) || qty <= 0) return NextResponse.json({ error: "الكمية غير صحيحة" }, { status: 400 });
+    if (!Number.isFinite(qty) || qty <= 0) return NextResponse.json({ error: await tmsg("الكمية غير صحيحة") }, { status: 400 });
 
     // Never let stock go negative.
     const cur = await prisma.material.findUnique({ where: { id }, select: { stock: true } });
-    if (!cur) return NextResponse.json({ error: "غير موجود" }, { status: 404 });
+    if (!cur) return NextResponse.json({ error: await tmsg("غير موجود") }, { status: 404 });
     const take = Math.min(qty, cur.stock);
-    if (take <= 0) return NextResponse.json({ error: "لا يوجد رصيد للصرف" }, { status: 400 });
+    if (take <= 0) return NextResponse.json({ error: await tmsg("لا يوجد رصيد للصرف") }, { status: 400 });
 
     const material = await prisma.material.update({
       where: { id },

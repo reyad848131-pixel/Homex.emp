@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
+import { tmsg } from "@/lib/i18n-server";
 
 export const MATERIAL_CATEGORIES = ["fabric", "wood", "foam", "accessory", "other"];
 export const MATERIAL_UNITS = ["piece", "meter", "sheet", "kg", "carton", "box", "bag", "gallon", "roll"];
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const name = String(body.name || "").trim();
-    if (!name) return NextResponse.json({ error: "الاسم مطلوب" }, { status: 400 });
+    if (!name) return NextResponse.json({ error: await tmsg("الاسم مطلوب") }, { status: 400 });
     const material = await prisma.material.create({
       data: {
         name,

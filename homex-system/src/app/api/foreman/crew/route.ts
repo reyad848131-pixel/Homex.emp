@@ -3,13 +3,14 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { dayBounds } from "@/lib/foreman";
+import { tmsg } from "@/lib/i18n-server";
 
 async function guard() {
   const session = await getAuth();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const user = session.user as any;
   const ids = await foremanAccessIds().catch(() => [] as string[]);
-  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 }) };
+  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 }) };
   return { user };
 }
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const quotationId = String(body.quotationId || "");
     const dateStr = String(body.date || "");
-    if (!quotationId || !dateStr) return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+    if (!quotationId || !dateStr) return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
     const { start, end } = dayBounds(dateStr);
 
     const existing = await prisma.installCrew.findFirst({ where: { quotationId, date: { gte: start, lte: end } } });
@@ -46,7 +47,7 @@ export async function PATCH(req: NextRequest) {
     if (g.error) return g.error;
     const body = await req.json().catch(() => ({}));
     const crewId = String(body.crewId || "");
-    if (!crewId) return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+    if (!crewId) return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
 
     if (body.add) {
       await prisma.crewMember.upsert({

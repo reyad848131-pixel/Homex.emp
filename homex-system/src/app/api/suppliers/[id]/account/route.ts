@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
+import { tmsg } from "@/lib/i18n-server";
 
 // One supplier's running account: invoices (we owe +) and payments (-) merged in
 // date order, each with a running balance, plus the totals.
@@ -13,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const { id } = await params;
     const supplier = await prisma.supplier.findUnique({ where: { id } });
-    if (!supplier) return NextResponse.json({ error: "المورد غير موجود" }, { status: 404 });
+    if (!supplier) return NextResponse.json({ error: await tmsg("المورد غير موجود") }, { status: 404 });
 
     const [invoices, payments] = await Promise.all([
       prisma.supplierInvoice.findMany({ where: { supplierId: id } }),

@@ -5,6 +5,7 @@ import { logAction } from "@/lib/audit";
 import { notifyAdmins } from "@/lib/notifications";
 import { canEditFieldOps } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/text";
+import { tmsg } from "@/lib/i18n-server";
 
 const TYPES = ["return", "maintenance", "completion"];
 
@@ -100,8 +101,8 @@ export async function POST(req: NextRequest) {
       // avoid duplicate customers; it does not drive what the request displays.
       const governorate = String(body.governorate || "").trim();
       const wilayat = String(body.wilayat || "").trim();
-      if (!name || !digits) return NextResponse.json({ error: "الاسم ورقم الهاتف مطلوبان" }, { status: 400 });
-      if (!governorate || !wilayat) return NextResponse.json({ error: "المحافظة والولاية مطلوبتان" }, { status: 400 });
+      if (!name || !digits) return NextResponse.json({ error: await tmsg("الاسم ورقم الهاتف مطلوبان") }, { status: 400 });
+      if (!governorate || !wilayat) return NextResponse.json({ error: await tmsg("المحافظة والولاية مطلوبتان") }, { status: 400 });
 
       const existing = await prisma.customer.findFirst({ where: { phone: { contains: digits }, deletedAt: null }, select: { id: true } });
       if (existing) {
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
       if (digits) customerWhere.phone = { contains: digits };
       if (name) customerWhere.name = { contains: name };
       if (Object.keys(customerWhere).length === 0 && !body.quoteNumber) {
-        return NextResponse.json({ error: "الاسم أو رقم الهاتف مطلوب" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("الاسم أو رقم الهاتف مطلوب") }, { status: 400 });
       }
       if (Object.keys(customerWhere).length > 0) {
         const q = await prisma.quotation.findFirst({ where: { customer: customerWhere }, orderBy: { createdAt: "desc" }, select: { id: true } });
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
         const q = await prisma.quotation.findFirst({ where: { quoteNumber: String(body.quoteNumber).trim() }, select: { id: true } });
         if (q) quotationId = q.id;
       }
-      if (!quotationId) return NextResponse.json({ error: "لم يتم العثور على عميل بهذا الاسم أو رقم الهاتف" }, { status: 404 });
+      if (!quotationId) return NextResponse.json({ error: await tmsg("لم يتم العثور على عميل بهذا الاسم أو رقم الهاتف") }, { status: 404 });
     }
 
     if (!quotationId && !customerId) return NextResponse.json({ error: "Missing customer" }, { status: 400 });

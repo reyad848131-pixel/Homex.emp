@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
+import { tmsg } from "@/lib/i18n-server";
 
 // Move a quotation to a DIFFERENT customer — either an existing one or a new
 // one created on the spot. Used to fix orders that were linked to the wrong
@@ -29,7 +30,7 @@ export async function POST(
     if (body.customerId) {
       // Move to an existing customer.
       const cust = await prisma.customer.findFirst({ where: { id: String(body.customerId) }, select: { id: true, name: true } });
-      if (!cust) return NextResponse.json({ error: "العميل غير موجود" }, { status: 404 });
+      if (!cust) return NextResponse.json({ error: await tmsg("العميل غير موجود") }, { status: 404 });
       targetId = cust.id;
       targetName = cust.name;
     } else if (body.newCustomer) {
@@ -37,7 +38,7 @@ export async function POST(
       const n = body.newCustomer;
       const name = String(n.name || "").trim();
       const phone = String(n.phone || "").replace(/\s+/g, "");
-      if (!name) return NextResponse.json({ error: "اسم العميل مطلوب" }, { status: 400 });
+      if (!name) return NextResponse.json({ error: await tmsg("اسم العميل مطلوب") }, { status: 400 });
       const created = await prisma.customer.create({
         data: {
           name,
@@ -53,11 +54,11 @@ export async function POST(
       targetId = created.id;
       targetName = created.name;
     } else {
-      return NextResponse.json({ error: "لا يوجد عميل هدف" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("لا يوجد عميل هدف") }, { status: 400 });
     }
 
     if (targetId === quotation.customerId) {
-      return NextResponse.json({ error: "الطلب مرتبط بهذا العميل بالفعل" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("الطلب مرتبط بهذا العميل بالفعل") }, { status: 400 });
     }
 
     // Moving to a different customer: drop this order's location snapshot so it

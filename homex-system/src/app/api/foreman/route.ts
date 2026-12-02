@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { getForemanBoard, getForemanInstalls } from "@/lib/foreman";
+import { tmsg } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ async function guard() {
   const user = session.user as any;
   const ids = await foremanAccessIds().catch(() => [] as string[]);
   if (!canAccessForeman(user.civilId, user.id, ids)) {
-    return { error: NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 }) };
+    return { error: NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 }) };
   }
   return { user };
 }

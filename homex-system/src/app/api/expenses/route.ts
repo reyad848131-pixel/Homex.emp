@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { userCan } from "@/lib/permissions";
+import { tmsg } from "@/lib/i18n-server";
 
 export const CATEGORIES = ["materials", "labor", "rent", "utilities", "transport", "other"];
 
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const amount = Number(body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
-      return NextResponse.json({ error: "المبلغ غير صحيح" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("المبلغ غير صحيح") }, { status: 400 });
     }
     const category = CATEGORIES.includes(body.category) ? body.category : "other";
     const created = await prisma.expense.create({

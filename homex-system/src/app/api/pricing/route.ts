@@ -4,6 +4,7 @@ import { getSetting, setSetting } from "@/lib/settings";
 import { logAction } from "@/lib/audit";
 import { mergePricing } from "@/lib/pricing";
 import { pricingEditorIds, canManagePricing } from "@/lib/pricing-access";
+import { tmsg } from "@/lib/i18n-server";
 
 // Effective default prices used by the quote builders. Readable by any signed-in
 // user (the builders fetch it on load); only pricing managers may change it.
@@ -32,7 +33,7 @@ export async function PUT(req: NextRequest) {
 
     const editorIds = await pricingEditorIds().catch(() => [] as string[]);
     if (!canManagePricing(user.civilId, user.id, editorIds)) {
-      return NextResponse.json({ error: "غير مصرّح بتعديل الأسعار", code: "forbidden" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("غير مصرّح بتعديل الأسعار"), code: "forbidden" }, { status: 403 });
     }
 
     const body = await req.json().catch(() => ({}));

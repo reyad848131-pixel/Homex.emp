@@ -1880,12 +1880,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     if (saved === "en" || saved === "ar") {
       setLocaleState(saved);
       applyLocale(saved);
+      writeLocaleCookie(saved);
     }
   }, []);
 
   const setLocale = useCallback((l: Locale) => {
     setLocaleState(l);
     localStorage.setItem("locale", l);
+    writeLocaleCookie(l);
     applyLocale(l);
   }, []);
 
@@ -1907,6 +1909,16 @@ function applyLocale(locale: Locale) {
   const html = document.documentElement;
   html.lang = locale;
   html.dir = locale === "ar" ? "rtl" : "ltr";
+}
+
+// Mirror the chosen locale into a cookie so the server (API routes, server
+// components) can translate messages too — localStorage is client-only.
+function writeLocaleCookie(locale: Locale) {
+  try {
+    document.cookie = `locale=${locale}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    /* ignore */
+  }
 }
 
 export function useI18n() {

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit";
 import { notifyAdmins } from "@/lib/notifications";
 import { clientIp } from "@/lib/rate-limit";
+import { tmsg } from "@/lib/i18n-server";
 
 // In-person contract signing: the customer signs on the rep's device. Captures
 // the same signature record as the public link and locks the quotation.
@@ -18,9 +19,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const body = await req.json().catch(() => ({}));
     const signerName = typeof body.signerName === "string" ? body.signerName.trim() : "";
     const signatureData = typeof body.signatureData === "string" ? body.signatureData : "";
-    if (!signerName) return NextResponse.json({ error: "الاسم مطلوب" }, { status: 400 });
+    if (!signerName) return NextResponse.json({ error: await tmsg("الاسم مطلوب") }, { status: 400 });
     if (!signatureData.startsWith("data:image/png;base64,") || signatureData.length > 600_000) {
-      return NextResponse.json({ error: "التوقيع غير صالح" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("التوقيع غير صالح") }, { status: 400 });
     }
 
     // Optional: capture the delivery date at signing so the order flows straight
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     let deliveryDate: Date | null = null;
     if (typeof body.deliveryDate === "string" && body.deliveryDate) {
       const d = new Date(body.deliveryDate);
-      if (isNaN(d.getTime())) return NextResponse.json({ error: "تاريخ التسليم غير صالح" }, { status: 400 });
+      if (isNaN(d.getTime())) return NextResponse.json({ error: await tmsg("تاريخ التسليم غير صالح") }, { status: 400 });
       deliveryDate = d;
     }
     const deliveryTime = typeof body.deliveryTime === "string" && body.deliveryTime ? body.deliveryTime : null;
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     if (quotation.signedAt) {
-      return NextResponse.json({ error: "العرض موقّع مسبقاً" }, { status: 409 });
+      return NextResponse.json({ error: await tmsg("العرض موقّع مسبقاً") }, { status: 409 });
     }
 
     const updated = await prisma.quotation.update({

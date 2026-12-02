@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import { getAuth } from "@/lib/auth";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { getForemanReport } from "@/lib/foreman";
+import { tmsg } from "@/lib/i18n-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
     const ids = await foremanAccessIds().catch(() => [] as string[]);
-    if (!canAccessForeman(user.civilId, user.id, ids)) return NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 });
+    if (!canAccessForeman(user.civilId, user.id, ids)) return NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 });
 
     const sp = req.nextUrl.searchParams;
     const today = new Date().toISOString().slice(0, 10);

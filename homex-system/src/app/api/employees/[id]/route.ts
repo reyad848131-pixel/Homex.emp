@@ -8,6 +8,7 @@ import { normalizeCredential } from "@/lib/login-guard";
 import { passwordError } from "@/lib/password";
 import { canManageEmployees } from "@/lib/employees-access";
 import bcrypt from "bcryptjs";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function PATCH(
   req: NextRequest,
@@ -20,7 +21,7 @@ export async function PATCH(
     const user = session.user as any;
     // Editing users (role, status, password) is owner-only (Riyad / Salim).
     if (!canManageEmployees(user.civilId)) {
-      return NextResponse.json({ error: "إدارة المستخدمين مخصّصة للمالكين فقط" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("إدارة المستخدمين مخصّصة للمالكين فقط") }, { status: 403 });
     }
 
     const { id } = await params;
@@ -35,7 +36,7 @@ export async function PATCH(
       const roles = await getAllRoles();
       const roleDef = roles.find((r) => r.key === body.role);
       if (!roleDef) {
-        return NextResponse.json({ error: "رتبة غير معروفة", code: "invalid" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("رتبة غير معروفة"), code: "invalid" }, { status: 400 });
       }
       // A singleton role (e.g. CEO) may be held by only one employee — allow it
       // only if no *other* employee already has it.
@@ -53,7 +54,7 @@ export async function PATCH(
     // An admin cannot demote or deactivate their own account (self-lockout).
     if (id === user.id && (demoting || deactivating)) {
       return NextResponse.json(
-        { error: "لا يمكنك تخفيض دورك أو تعطيل حسابك", code: "self_lock" },
+        { error: await tmsg("لا يمكنك تخفيض دورك أو تعطيل حسابك"), code: "self_lock" },
         { status: 400 }
       );
     }
@@ -65,7 +66,7 @@ export async function PATCH(
       });
       if (activeAdmins <= 1) {
         return NextResponse.json(
-          { error: "لا يمكن تعطيل أو تخفيض آخر مدير في النظام", code: "last_admin" },
+          { error: await tmsg("لا يمكن تعطيل أو تخفيض آخر مدير في النظام"), code: "last_admin" },
           { status: 400 }
         );
       }

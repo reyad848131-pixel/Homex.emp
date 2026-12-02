@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { getSettings, setSetting } from "@/lib/settings";
 import { logAction } from "@/lib/audit";
 import { settingsAccessIds, canAccessSettings } from "@/lib/settings-access";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function GET() {
   try {
@@ -35,7 +36,7 @@ export async function PUT(req: NextRequest) {
     const user = session.user as any;
     const editorIds = await settingsAccessIds().catch(() => [] as string[]);
     if (!canAccessSettings(user.civilId, user.id, editorIds)) {
-      return NextResponse.json({ error: "غير مصرّح بالوصول للإعدادات", code: "forbidden" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("غير مصرّح بالوصول للإعدادات"), code: "forbidden" }, { status: 403 });
     }
 
     const body = await req.json();

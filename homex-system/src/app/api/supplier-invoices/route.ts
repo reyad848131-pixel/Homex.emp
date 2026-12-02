@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
 import { logAction } from "@/lib/audit";
+import { tmsg } from "@/lib/i18n-server";
 
 // Accounts-payable — purchase invoices (what a supplier billed us). Independent
 // of the materials-expense / profit flow.
@@ -43,9 +44,9 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const supplierId = String(body.supplierId || "");
-    if (!supplierId) return NextResponse.json({ error: "المورد مطلوب" }, { status: 400 });
+    if (!supplierId) return NextResponse.json({ error: await tmsg("المورد مطلوب") }, { status: 400 });
     const supplier = await prisma.supplier.findUnique({ where: { id: supplierId }, select: { id: true } });
-    if (!supplier) return NextResponse.json({ error: "المورد غير موجود" }, { status: 404 });
+    if (!supplier) return NextResponse.json({ error: await tmsg("المورد غير موجود") }, { status: 404 });
 
     // Optional detailed line items; when present the total is their sum unless an
     // explicit amount is given.
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
 
     const amountRaw = num(body.amount);
     const amount = Number.isFinite(amountRaw) && amountRaw > 0 ? amountRaw : linesTotal;
-    if (!(amount > 0)) return NextResponse.json({ error: "أدخل مبلغ الفاتورة أو أصنافها" }, { status: 400 });
+    if (!(amount > 0)) return NextResponse.json({ error: await tmsg("أدخل مبلغ الفاتورة أو أصنافها") }, { status: 400 });
 
     const date = body.date ? new Date(body.date) : new Date();
     const invoice = await prisma.supplierInvoice.create({

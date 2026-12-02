@@ -9,6 +9,7 @@ import { parseBody, createQuotationSchema } from "@/lib/schemas";
 import { getQuotationsList } from "@/lib/quotations-list";
 import { userCan } from "@/lib/permissions";
 import { priceEditorIds, canEditPrice, hasPriceOverride } from "@/lib/price-permission";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function GET(req: NextRequest) {
   try {
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
     // Only roles that may create quotations (sales/manager/admin, or any custom
     // role granted the permission). Blocks e.g. the accountant from creating.
     if (!(await userCan(user.role, "quotes_create"))) {
-      return NextResponse.json({ error: "غير مصرّح بإنشاء عروض" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("غير مصرّح بإنشاء عروض") }, { status: 403 });
     }
     const parsed = parseBody(createQuotationSchema, await req.json());
     if (!parsed.ok) return NextResponse.json({ error: parsed.error, code: "invalid" }, { status: 400 });
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
     {
       const editorIds = await priceEditorIds().catch(() => [] as string[]);
       if (!canEditPrice(user.civilId, user.id, editorIds) && hasPriceOverride(items as any)) {
-        return NextResponse.json({ error: "غير مصرّح بتعديل الأسعار — الأسعار المعتمدة فقط", code: "price_locked" }, { status: 403 });
+        return NextResponse.json({ error: await tmsg("غير مصرّح بتعديل الأسعار — الأسعار المعتمدة فقط"), code: "price_locked" }, { status: 403 });
       }
     }
 

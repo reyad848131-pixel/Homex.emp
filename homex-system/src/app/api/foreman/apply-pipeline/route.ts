@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { getProductionConfig } from "@/lib/foreman";
 import { pipelineFor, stationForStage } from "@/lib/production";
+import { tmsg } from "@/lib/i18n-server";
 
 // Create an item's production stages from its category pipeline, auto-assigning
 // each stage to the responsible station's main worker. By default only seeds an
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as any;
     const ids = await foremanAccessIds().catch(() => [] as string[]);
-    if (!canAccessForeman(user.civilId, user.id, ids)) return NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 });
+    if (!canAccessForeman(user.civilId, user.id, ids)) return NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
     const replace = body.replace === true;
@@ -26,13 +27,13 @@ export async function POST(req: NextRequest) {
       : body.quoteItemId
       ? { id: String(body.quoteItemId) }
       : null;
-    if (!where) return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+    if (!where) return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
 
     const items = await prisma.quoteItem.findMany({
       where,
       select: { id: true, categoryId: true, _count: { select: { tasks: true } } },
     });
-    if (items.length === 0) return NextResponse.json({ error: "لا توجد أصناف" }, { status: 404 });
+    if (items.length === 0) return NextResponse.json({ error: await tmsg("لا توجد أصناف") }, { status: 404 });
 
     const config = await getProductionConfig();
     let createdCount = 0;

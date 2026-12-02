@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { encode } from "next-auth/jwt";
 import { verifyCredentials } from "@/lib/login-guard";
+import { getLocale, tm } from "@/lib/i18n-server";
 
 export async function POST(req: NextRequest) {
+  const locale = await getLocale();
   try {
     const { civilId, password } = await req.json();
 
     if (!civilId || !password) {
       return NextResponse.json(
-        { error: "أدخل الرقم المدني وكلمة المرور", code: "missing" },
+        { error: tm("أدخل الرقم المدني وكلمة المرور", locale), code: "missing" },
         { status: 400 }
       );
     }
@@ -19,7 +21,7 @@ export async function POST(req: NextRequest) {
       if (result.code === "locked") {
         return NextResponse.json(
           {
-            error: "تم قفل الحساب مؤقتاً بسبب محاولات دخول خاطئة كثيرة",
+            error: tm("تم قفل الحساب مؤقتاً بسبب محاولات دخول خاطئة كثيرة", locale),
             code: "locked",
             retryAfter: result.retryAfter,
           },
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest) {
       }
       return NextResponse.json(
         {
-          error: "رقم مدني أو كلمة مرور غير صحيحة",
+          error: tm("رقم مدني أو كلمة مرور غير صحيحة", locale),
           code: "invalid",
           ...(result.remaining !== undefined ? { remaining: result.remaining } : {}),
         },
@@ -70,6 +72,6 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (err: any) {
     console.error("Login error:", err);
-    return NextResponse.json({ error: "خطأ في السيرفر", code: "server" }, { status: 500 });
+    return NextResponse.json({ error: tm("خطأ في السيرفر", locale), code: "server" }, { status: 500 });
   }
 }

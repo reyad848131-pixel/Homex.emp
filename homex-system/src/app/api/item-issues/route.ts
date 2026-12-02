@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
+import { tmsg } from "@/lib/i18n-server";
 
 // Problems/flags raised on items. Viewing is open to signed-in users; raising/
 // resolving is the foreman/owner's job (workers don't use the app directly).
@@ -59,7 +60,7 @@ export async function PATCH(req: NextRequest) {
   if (!(await canEdit(a.user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const body = await req.json();
   const id = String(body.id || "");
-  if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
+  if (!id) return NextResponse.json({ error: await tmsg("id مطلوب") }, { status: 400 });
   const resolved = body.status === "resolved";
   const issue = await prisma.itemIssue.update({
     where: { id },
@@ -73,7 +74,7 @@ export async function DELETE(req: NextRequest) {
   if (a.error) return a.error;
   if (!(await canEdit(a.user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const id = req.nextUrl.searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "id مطلوب" }, { status: 400 });
+  if (!id) return NextResponse.json({ error: await tmsg("id مطلوب") }, { status: 400 });
   await prisma.itemIssue.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

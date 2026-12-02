@@ -5,6 +5,7 @@ import { logAction } from "@/lib/audit";
 import { getSettings, setSetting } from "@/lib/settings";
 import { getAllRoles, ASSIGNABLE_PERMISSIONS, PERMISSION_LABELS, SYSTEM_ROLES, CUSTOM_ROLES_KEY, type RoleDef, type Permission } from "@/lib/permissions";
 import { canManageEmployees } from "@/lib/employees-access";
+import { tmsg } from "@/lib/i18n-server";
 
 // Only users whose role grants the "employees" permission may manage roles.
 // Only the two owners (Riyad / Salim) may create, edit or delete roles and
@@ -41,12 +42,12 @@ export async function POST(req: NextRequest) {
     const permissions: Permission[] = (Array.isArray(body.permissions) ? body.permissions : []).filter(
       (p: string): p is Permission => (ASSIGNABLE_PERMISSIONS as readonly string[]).includes(p)
     );
-    if (!label) return NextResponse.json({ error: "اسم الرتبة مطلوب" }, { status: 400 });
+    if (!label) return NextResponse.json({ error: await tmsg("اسم الرتبة مطلوب") }, { status: 400 });
 
     // Derive a stable key from the label for new roles; never touch system keys.
     if (!key) key = "role_" + Date.now().toString(36);
     if (SYSTEM_ROLES.some((r) => r.key === key)) {
-      return NextResponse.json({ error: "لا يمكن تعديل رتبة النظام" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("لا يمكن تعديل رتبة النظام") }, { status: 400 });
     }
 
     const s = await getSettings();
@@ -76,7 +77,7 @@ export async function DELETE(req: NextRequest) {
 
     const key = new URL(req.url).searchParams.get("key") || "";
     if (SYSTEM_ROLES.some((r) => r.key === key)) {
-      return NextResponse.json({ error: "لا يمكن حذف رتبة النظام" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("لا يمكن حذف رتبة النظام") }, { status: 400 });
     }
 
     // Block deletion while employees still hold the role.

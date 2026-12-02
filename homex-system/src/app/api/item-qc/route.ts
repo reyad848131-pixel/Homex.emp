@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
+import { tmsg } from "@/lib/i18n-server";
 
 // Quality-control verdict on an item (pass / fail / cleared), set by the
 // foreman/owner before delivery.
@@ -16,10 +17,10 @@ export async function PATCH(req: NextRequest) {
   }
   const body = await req.json();
   const itemId = String(body.itemId || "");
-  if (!itemId) return NextResponse.json({ error: "itemId مطلوب" }, { status: 400 });
+  if (!itemId) return NextResponse.json({ error: await tmsg("itemId مطلوب") }, { status: 400 });
   const clear = body.qcStatus === null || body.qcStatus === "";
   const status = String(body.qcStatus || "");
-  if (!clear && !STATUSES.includes(status)) return NextResponse.json({ error: "حالة غير صحيحة" }, { status: 400 });
+  if (!clear && !STATUSES.includes(status)) return NextResponse.json({ error: await tmsg("حالة غير صحيحة") }, { status: 400 });
   const item = await prisma.quoteItem.update({
     where: { id: itemId },
     data: {

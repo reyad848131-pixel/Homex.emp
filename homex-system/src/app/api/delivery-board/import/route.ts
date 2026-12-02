@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { boardEditorId, canEditBoard } from "@/lib/delivery-board";
 import { normalizeCredential } from "@/lib/text";
+import { tmsg } from "@/lib/i18n-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,18 +50,18 @@ export async function POST(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as { id: string; role: string };
     if (!canEditBoard(user.role, user.id, await boardEditorId())) {
-      return NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 });
     }
 
     const form = await req.formData();
     const file = form.get("file");
     const defaultYear = parseInt(String(form.get("year") || ""), 10) || new Date().getFullYear();
-    if (!(file instanceof Blob)) return NextResponse.json({ error: "لم يُرفع ملف" }, { status: 400 });
+    if (!(file instanceof Blob)) return NextResponse.json({ error: await tmsg("لم يُرفع ملف") }, { status: 400 });
 
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(await file.arrayBuffer());
     const ws = wb.worksheets[0];
-    if (!ws) return NextResponse.json({ error: "الملف فارغ" }, { status: 400 });
+    if (!ws) return NextResponse.json({ error: await tmsg("الملف فارغ") }, { status: 400 });
 
     // Header row = the first non-empty row.
     let headerRowIdx = 1;
@@ -133,6 +134,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (e) {
     console.error("API error [/api/delivery-board/import]:", e);
-    return NextResponse.json({ error: "تعذّر قراءة الملف", detail: (e as Error)?.message }, { status: 500 });
+    return NextResponse.json({ error: await tmsg("تعذّر قراءة الملف"), detail: (e as Error)?.message }, { status: 500 });
   }
 }

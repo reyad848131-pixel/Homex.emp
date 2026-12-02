@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { parseIntParam } from "@/lib/utils";
+import { tmsg } from "@/lib/i18n-server";
 
 // Staff-facing list of website enquiries (leads). Managers/sales review these
 // and convert genuine ones into customers.
@@ -32,6 +33,6 @@ export async function GET(req: NextRequest) {
     const stats = Object.fromEntries(grouped.map((g) => [g.status, g._count]));
     return NextResponse.json({ leads, total, stats, newCount: stats.new || 0, page, limit });
   } catch {
-    return NextResponse.json({ error: "خطأ في الخادم" }, { status: 500 });
+    return NextResponse.json({ error: await tmsg("خطأ في الخادم") }, { status: 500 });
   }
 }

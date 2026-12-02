@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { uploadPhoto, deletePhoto, cloudinaryReady } from "@/lib/cloudinary";
+import { tmsg } from "@/lib/i18n-server";
 
 export const runtime = "nodejs";
 
@@ -13,7 +14,7 @@ async function guard() {
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const user = session.user as any;
   const ids = await foremanAccessIds().catch(() => [] as string[]);
-  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 }) };
+  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 }) };
   return { user };
 }
 
@@ -23,20 +24,20 @@ export async function POST(req: NextRequest) {
     const g = await guard();
     if (g.error) return g.error;
     if (!cloudinaryReady()) {
-      return NextResponse.json({ error: "لم يتم ربط Cloudinary بعد — أضف المفاتيح في Vercel", code: "no_storage" }, { status: 503 });
+      return NextResponse.json({ error: await tmsg("لم يتم ربط Cloudinary بعد — أضف المفاتيح في Vercel"), code: "no_storage" }, { status: 503 });
     }
     const body = await req.json().catch(() => ({}));
     const quoteItemId = String(body.quoteItemId || "");
     const kind = String(body.kind || "");
     const dataUrl = String(body.dataUrl || "");
     if (!quoteItemId || !KINDS.includes(kind) || !dataUrl.startsWith("data:image/")) {
-      return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+      return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
     }
     // Guard against oversized payloads (base64 ~1.37x raw) — ~8MB base64 cap.
-    if (dataUrl.length > 8 * 1024 * 1024) return NextResponse.json({ error: "حجم الصورة كبير جداً" }, { status: 413 });
+    if (dataUrl.length > 8 * 1024 * 1024) return NextResponse.json({ error: await tmsg("حجم الصورة كبير جداً") }, { status: 413 });
 
     const item = await prisma.quoteItem.findUnique({ where: { id: quoteItemId }, select: { id: true } });
-    if (!item) return NextResponse.json({ error: "الصنف غير موجود" }, { status: 404 });
+    if (!item) return NextResponse.json({ error: await tmsg("الصنف غير موجود") }, { status: 404 });
 
     const existing = await prisma.itemPhoto.findUnique({ where: { quoteItemId_kind: { quoteItemId, kind } } });
     const { url, publicId } = await uploadPhoto(dataUrl);
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: saved.id, kind, url });
   } catch (e) {
     console.error("API error [/api/foreman/photo POST]:", e);
-    return NextResponse.json({ error: "تعذّر رفع الصورة" }, { status: 500 });
+    return NextResponse.json({ error: await tmsg("تعذّر رفع الصورة") }, { status: 500 });
   }
 }
 

@@ -12,6 +12,7 @@ import { userCan, ownScopedOnly } from "@/lib/permissions";
 import { quoteDeleteEditorIds, canDeleteQuotes } from "@/lib/quote-delete-access";
 import { priceEditorIds, canEditPrice, hasPriceOverride } from "@/lib/price-permission";
 import { applyQuoteLocation } from "@/lib/quote-location";
+import { tmsg } from "@/lib/i18n-server";
 
 const VALID_STATUSES = ["draft", "pending", "approved", "declined", "revised"];
 
@@ -122,10 +123,10 @@ export async function PATCH(
     // "accepted") and push it onto the work board with the agreed delivery date.
     if (body.action === "contract") {
       if (quotation.status !== "approved") {
-        return NextResponse.json({ error: "يجب اعتماد العرض أولاً قبل تحويله لعقد" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("يجب اعتماد العرض أولاً قبل تحويله لعقد") }, { status: 400 });
       }
       if (!body.deliveryDate) {
-        return NextResponse.json({ error: "تاريخ التسليم مطلوب" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("تاريخ التسليم مطلوب") }, { status: 400 });
       }
       // Concurrent-order detection: does the SAME customer (matched by phone)
       // already have another order ON the board that is still in work (not yet
@@ -194,12 +195,12 @@ export async function PATCH(
     if (body.items && locked) {
       if (!isManager) {
         return NextResponse.json(
-          { error: "لا يمكن تعديل بنود عرض معتمد أو مفوتر أو له دفعات", code: "locked" },
+          { error: await tmsg("لا يمكن تعديل بنود عرض معتمد أو مفوتر أو له دفعات"), code: "locked" },
           { status: 409 }
         );
       }
       if (!body.editReason || !String(body.editReason).trim()) {
-        return NextResponse.json({ error: "سبب التعديل مطلوب لتعديل عرض مفوتر", code: "reason_required" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("سبب التعديل مطلوب لتعديل عرض مفوتر"), code: "reason_required" }, { status: 400 });
       }
       const paidAgg = await prisma.payment.aggregate({ where: { quotationId: id }, _sum: { amount: true } });
       const paid = roundMoney(paidAgg._sum.amount || 0);
@@ -238,7 +239,7 @@ export async function PATCH(
       {
         const editorIds = await priceEditorIds().catch(() => [] as string[]);
         if (!canEditPrice(user.civilId, user.id, editorIds) && hasPriceOverride(body.items as any)) {
-          return NextResponse.json({ error: "غير مصرّح بتعديل الأسعار — الأسعار المعتمدة فقط", code: "price_locked" }, { status: 403 });
+          return NextResponse.json({ error: await tmsg("غير مصرّح بتعديل الأسعار — الأسعار المعتمدة فقط"), code: "price_locked" }, { status: 403 });
         }
       }
 
@@ -366,7 +367,7 @@ export async function PATCH(
     if (body.customer && body.customerId && !body.items) {
       const c = body.customer;
       if (!c.name || !String(c.name).trim()) {
-        return NextResponse.json({ error: "اسم الزبون مطلوب" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("اسم الزبون مطلوب") }, { status: 400 });
       }
       // Identity (name/phone) → shared customer record. Location → THIS order's
       // snapshot only, so other orders of the same person stay unchanged.
@@ -492,7 +493,7 @@ export async function DELETE(
     const deleteEditors = await quoteDeleteEditorIds();
     if (!canDeleteQuotes(user.civilId, user.id, deleteEditors)) {
       return NextResponse.json(
-        { error: "ليس لديك صلاحية حذف العروض", code: "not_allowed" },
+        { error: await tmsg("ليس لديك صلاحية حذف العروض"), code: "not_allowed" },
         { status: 403 }
       );
     }
@@ -504,7 +505,7 @@ export async function DELETE(
     // warning shown in the UI first.
     if (quotation.invoice) {
       return NextResponse.json(
-        { error: "لا يمكن حذف عرض صدرت له فاتورة — ألغِ الفاتورة أولاً", code: "invoiced" },
+        { error: await tmsg("لا يمكن حذف عرض صدرت له فاتورة — ألغِ الفاتورة أولاً"), code: "invoiced" },
         { status: 409 }
       );
     }

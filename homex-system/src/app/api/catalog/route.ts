@@ -4,6 +4,7 @@ import { getSetting, setSetting } from "@/lib/settings";
 import { logAction } from "@/lib/audit";
 import { mergeSpecsCatalog } from "@/lib/specs-catalog";
 import { catalogAccessIds, canManageCatalog } from "@/lib/catalog-access";
+import { tmsg } from "@/lib/i18n-server";
 
 // The production specs catalog. Readable by any signed-in user (the quote
 // builders fetch it to populate the spec dropdowns); only catalog managers
@@ -33,7 +34,7 @@ export async function PUT(req: NextRequest) {
 
     const editorIds = await catalogAccessIds().catch(() => [] as string[]);
     if (!canManageCatalog(user.civilId, user.id, editorIds)) {
-      return NextResponse.json({ error: "غير مصرّح بتعديل الكتالوج", code: "forbidden" }, { status: 403 });
+      return NextResponse.json({ error: await tmsg("غير مصرّح بتعديل الكتالوج"), code: "forbidden" }, { status: 403 });
     }
 
     const body = await req.json().catch(() => ({}));

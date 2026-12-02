@@ -5,6 +5,7 @@ import { parseBody, changePasswordSchema } from "@/lib/schemas";
 import { normalizePhone } from "@/lib/text";
 import { passwordError } from "@/lib/password";
 import bcrypt from "bcryptjs";
+import { tmsg } from "@/lib/i18n-server";
 
 export async function GET() {
   try {
@@ -41,7 +42,7 @@ export async function PUT(req: NextRequest) {
 
       const valid = await bcrypt.compare(parsed.data.currentPassword, employee.password);
       if (!valid) {
-        return NextResponse.json({ error: "كلمة المرور الحالية غير صحيحة" }, { status: 400 });
+        return NextResponse.json({ error: await tmsg("كلمة المرور الحالية غير صحيحة") }, { status: 400 });
       }
 
       const pwdErr = passwordError(parsed.data.newPassword, employee.civilId);

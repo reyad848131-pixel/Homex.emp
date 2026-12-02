@@ -4,13 +4,14 @@ import { getSetting, setSetting } from "@/lib/settings";
 import { logAction } from "@/lib/audit";
 import { mergeProduction } from "@/lib/production";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
+import { tmsg } from "@/lib/i18n-server";
 
 async function guard() {
   const session = await getAuth();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   const user = session.user as any;
   const ids = await foremanAccessIds().catch(() => [] as string[]);
-  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: "غير مصرّح", code: "forbidden" }, { status: 403 }) };
+  if (!canAccessForeman(user.civilId, user.id, ids)) return { error: NextResponse.json({ error: await tmsg("غير مصرّح"), code: "forbidden" }, { status: 403 }) };
   return { user };
 }
 

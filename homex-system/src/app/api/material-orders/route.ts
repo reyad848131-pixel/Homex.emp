@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
 import { normalizeCredential } from "@/lib/text";
+import { tmsg } from "@/lib/i18n-server";
 
 const CATS = ["fabric", "wood", "foam", "accessory", "other"];
 
@@ -73,11 +74,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const quotationId = String(body.quotationId || "");
     const name = String(body.name || "").trim();
-    if (!quotationId || !name) return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
+    if (!quotationId || !name) return NextResponse.json({ error: await tmsg("بيانات ناقصة") }, { status: 400 });
     // Never attach materials to a deleted/missing quotation (findFirst respects
     // the soft-delete filter → a trashed quote returns null).
     const q = await prisma.quotation.findFirst({ where: { id: quotationId }, select: { id: true } });
-    if (!q) return NextResponse.json({ error: "الكوتيشن غير موجود أو محذوف" }, { status: 404 });
+    if (!q) return NextResponse.json({ error: await tmsg("الكوتيشن غير موجود أو محذوف") }, { status: 404 });
     const qty = Number(body.quantity);
     const cost = Number(body.cost);
     const created = await prisma.materialOrder.create({
