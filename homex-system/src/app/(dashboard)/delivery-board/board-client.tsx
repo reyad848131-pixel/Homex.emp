@@ -51,19 +51,19 @@ export default function DeliveryBoardClient() {
       const fd = new FormData(); fd.append("file", file); fd.append("year", String(importYear));
       const res = await fetch("/api/delivery-board/import", { method: "POST", body: fd });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(d.error || "تعذّر قراءة الملف"); return; }
+      if (!res.ok) { toast.error(d.error || t("dbErrReadFile")); return; }
       setImportRows(d.rows || []); setImportSummary(d.summary || null);
     } finally { setImportBusy(false); }
   };
   const applyImport = async () => {
     const entries = (importRows || []).filter((r) => r.status === "matched" && r.id).map((r) => ({ id: r.id, date: r.date }));
-    if (entries.length === 0) { toast.error("لا يوجد صفوف مطابقة"); return; }
+    if (entries.length === 0) { toast.error(t("dbNoRows")); return; }
     setImportBusy(true);
     try {
       const res = await fetch("/api/delivery-board/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entries }) });
       const d = await res.json().catch(() => ({}));
       if (res.ok) { toast.success(`${t("dbImported")}: ${d.applied}`); setImportOpen(false); setImportRows(null); load(); }
-      else toast.error(d.error || "تعذّر");
+      else toast.error(d.error || t("gErrFailed"));
     } finally { setImportBusy(false); }
   };
 
@@ -106,7 +106,7 @@ export default function DeliveryBoardClient() {
   const patch = async (id: string, body: Record<string, unknown>) => {
     const res = await fetch(`/api/delivery-board/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (res.ok) { load(); return true; }
-    const e = await res.json().catch(() => ({})); toast.error(e.error || "تعذّر الحفظ"); return false;
+    const e = await res.json().catch(() => ({})); toast.error(e.error || t("gErrSave")); return false;
   };
   const addToBoard = async (id: string) => { if (await patch(id, { onDeliveryBoard: true })) { setQ(""); setResults([]); toast.success(t("dbAdded")); } };
   const openAdd = (iso: string) => { setAddDate(iso); setAddQ(""); setAddResults([]); setAddDays(1); };
@@ -198,7 +198,7 @@ export default function DeliveryBoardClient() {
                 <div key={r.id} className="flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-50 dark:border-gray-700/50 last:border-0">
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-sm truncate">{r.customerName} <span className="font-mono-en text-xs text-gray-400">{r.quoteNumber}</span></div>
-                    <div className="text-xs text-gray-400 font-mono-en">{r.phoneCode} {r.phone} · {fmt(r.total)} ر.ع</div>
+                    <div className="text-xs text-gray-400 font-mono-en">{r.phoneCode} {r.phone} · {fmt(r.total)} {t("omr")}</div>
                   </div>
                   {r.onDeliveryBoard
                     ? <span className="text-[11px] font-bold text-[#6f7e62] px-2">{t("dbAdded")} ✓</span>
@@ -237,15 +237,15 @@ export default function DeliveryBoardClient() {
           <table className="w-full border-collapse min-w-[820px]">
             <thead className="sticky top-0 z-10">
               <tr className="bg-gray-800">
-                <th className={th} style={{ width: 72 }}>اليوم</th>
-                <th className={th} style={{ width: 60 }}>التاريخ</th>
-                <th className={th}>العميل</th>
-                <th className={th}>المنطقة</th>
-                <th className={th} style={{ width: 90 }}>المبلغ</th>
+                <th className={th} style={{ width: 72 }}>{t("dbColDay")}</th>
+                <th className={th} style={{ width: 60 }}>{t("dbColDate")}</th>
+                <th className={th}>{t("dbColCustomer")}</th>
+                <th className={th}>{t("dbColRegion")}</th>
+                <th className={th} style={{ width: 90 }}>{t("dbColAmount")}</th>
                 <th className={th} style={{ width: 90 }}>{t("dbRemaining")}</th>
-                <th className={th} style={{ width: 84 }}>الدفع</th>
-                <th className={th} style={{ width: 120 }}>الحالة</th>
-                <th className={th}>ملاحظات</th>
+                <th className={th} style={{ width: 84 }}>{t("dbColPay")}</th>
+                <th className={th} style={{ width: 120 }}>{t("dbColStatus")}</th>
+                <th className={th}>{t("dbColNotes")}</th>
                 {canEdit && <th className={th} style={{ width: 40 }}></th>}
               </tr>
             </thead>
@@ -293,7 +293,7 @@ export default function DeliveryBoardClient() {
                             {" · "}
                             <select value={dDays} onChange={(ev) => patch(e.id, { deliveryDays: Number(ev.target.value) })}
                               className="bg-transparent text-[#6f7e62] font-bold outline-none cursor-pointer" title={t("dcDurationDays")}>
-                              {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n} {n === 1 ? "يوم" : "أيام"}</option>)}
+                              {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n} {n === 1 ? t("dayOne") : t("dayMany")}</option>)}
                             </select>
                           </>}
                         </span>
@@ -343,7 +343,7 @@ export default function DeliveryBoardClient() {
                               <div key={rr.id} className="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-50 dark:border-gray-700/50 last:border-0">
                                 <div className="flex-1 min-w-0 text-right">
                                   <span className="font-bold">{rr.customerName}</span> <span className="font-mono-en text-xs text-gray-400">{rr.quoteNumber}</span>
-                                  <span className="block text-[11px] text-gray-400 font-mono-en">{rr.phoneCode} {rr.phone} · {fmt(rr.total)} ر.ع</span>
+                                  <span className="block text-[11px] text-gray-400 font-mono-en">{rr.phoneCode} {rr.phone} · {fmt(rr.total)} {t("omr")}</span>
                                 </div>
                                 {rr.onDeliveryBoard && (rr.deliveryDate || "").slice(0, 10) === r.iso
                                   ? <span className="text-[11px] font-bold text-[#6f7e62] px-2">{t("dbAdded")} ✓</span>
@@ -399,7 +399,7 @@ export default function DeliveryBoardClient() {
                 <div className="max-h-72 overflow-y-auto border border-gray-100 dark:border-gray-700 rounded-lg">
                   <table className="w-full text-xs">
                     <thead className="bg-gray-50 dark:bg-gray-900/40 sticky top-0"><tr>
-                      <th className="p-2 text-right">المُدخل</th><th className="p-2 text-right">العميل</th><th className="p-2">الكوتيشن</th><th className="p-2">التاريخ</th><th className="p-2">الحالة</th>
+                      <th className="p-2 text-right">{t("dbColEntered")}</th><th className="p-2 text-right">{t("dbColCustomer")}</th><th className="p-2">{t("dbColQuote")}</th><th className="p-2">{t("dbColDate")}</th><th className="p-2">{t("dbColStatus")}</th>
                     </tr></thead>
                     <tbody>
                       {importRows.map((r, i) => (

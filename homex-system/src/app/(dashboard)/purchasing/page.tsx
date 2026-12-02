@@ -736,7 +736,7 @@ function AccountsTab() {
               <div className="text-left">
                 <div className="text-xs text-gray-400">{t("saBalanceDue")}</div>
                 <div className={cn("text-2xl font-black font-mono-en", acct.balance > 0 ? "text-red-600" : acct.balance < 0 ? "text-green-600" : "text-gray-700 dark:text-gray-200")}>
-                  {money(acct.balance)} <span className="text-sm font-bold">ر.ع</span>
+                  {money(acct.balance)} <span className="text-sm font-bold">{t("omr")}</span>
                 </div>
               </div>
             </div>
@@ -793,7 +793,7 @@ function AccountsTab() {
     <div className="space-y-4">
       <div className="bg-gradient-to-l from-gray-900 to-gray-700 dark:from-gray-800 dark:to-gray-950 text-white rounded-xl p-5">
         <div className="text-sm opacity-80">{t("saTotalOutstanding")}</div>
-        <div className="text-3xl font-black font-mono-en mt-1">{money(summary?.totalOutstanding || 0)} <span className="text-base font-bold">ر.ع</span></div>
+        <div className="text-3xl font-black font-mono-en mt-1">{money(summary?.totalOutstanding || 0)} <span className="text-base font-bold">{t("omr")}</span></div>
       </div>
 
       <div className="relative">

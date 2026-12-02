@@ -296,7 +296,7 @@ export default function SettingsClient() {
           <div className="flex items-center gap-3 mb-4 flex-wrap">
             {settings.wm_image
               ? <img src={settings.wm_image} alt="watermark" className="w-14 h-14 object-contain border border-gray-200 dark:border-gray-700 rounded bg-gray-50" />
-              : <div className="w-14 h-14 grid place-items-center border border-dashed border-gray-300 dark:border-gray-600 rounded text-[10px] text-gray-400 text-center">الشعار</div>}
+              : <div className="w-14 h-14 grid place-items-center border border-dashed border-gray-300 dark:border-gray-600 rounded text-[10px] text-gray-400 text-center">{t("seLogoPlaceholder")}</div>}
             <input type="file" ref={wmRef} className="hidden" accept="image/png,image/webp,image/svg+xml,image/jpeg"
               onChange={(e) => { if (e.target.files?.[0]) handleWmUpload(e.target.files[0]); }} />
             <button onClick={() => wmRef.current?.click()}
@@ -333,7 +333,7 @@ export default function SettingsClient() {
           <div className="flex items-center gap-3 flex-wrap">
             {settings.company_stamp
               ? <img src={settings.company_stamp} alt="stamp" className="h-16 object-contain border border-gray-200 dark:border-gray-700 rounded bg-white px-2" style={{ filter: "grayscale(1) brightness(0.35) contrast(1.4)" }} />
-              : <div className="w-16 h-16 grid place-items-center border border-dashed border-gray-300 dark:border-gray-600 rounded text-[10px] text-gray-400 text-center">لا يوجد</div>}
+              : <div className="w-16 h-16 grid place-items-center border border-dashed border-gray-300 dark:border-gray-600 rounded text-[10px] text-gray-400 text-center">{t("seNone")}</div>}
             <input type="file" ref={stampRef} className="hidden" accept="image/png,image/webp,image/jpeg"
               onChange={(e) => { if (e.target.files?.[0]) handleStampUpload(e.target.files[0]); }} />
             <button onClick={() => stampRef.current?.click()}

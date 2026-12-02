@@ -203,7 +203,7 @@ export default function CatalogClient({ categories }: { categories: Cat[] }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
                 <label className="block">
                   <span className="text-xs font-semibold text-gray-500">{t("catFieldLabelAr")}</span>
-                  <input value={c.labelAr} onChange={(e) => patchComp(i, { labelAr: e.target.value })} className="field mt-1 w-full" dir="rtl" placeholder="أبواب زجاج" />
+                  <input value={c.labelAr} onChange={(e) => patchComp(i, { labelAr: e.target.value })} className="field mt-1 w-full" dir="rtl" placeholder={t("catGlassDoorsEg")} />
                 </label>
                 <label className="block">
                   <span className="text-xs font-semibold text-gray-500">{t("catFieldLabelEn")}</span>

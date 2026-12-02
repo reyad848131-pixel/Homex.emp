@@ -757,7 +757,7 @@ export default function NewQuotationPage() {
                           <p className="text-xs text-gray-400">{itemCatName(item)}</p>
                           {xlines.length > 0 && (
                             <p className="text-[11px] text-gray-500 mt-1 leading-relaxed">
-                              <span className="text-[#6f7e62] font-bold">+ إضافات:</span>{" "}
+                              <span className="text-[#6f7e62] font-bold">+ {t("qnAdditions")}:</span>{" "}
                               {xlines.map((x, j) => (
                                 <span key={j}>
                                   {j > 0 && <span className="text-gray-300 mx-1.5">·</span>}

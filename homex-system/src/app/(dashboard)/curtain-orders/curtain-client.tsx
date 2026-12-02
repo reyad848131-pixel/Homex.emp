@@ -61,7 +61,7 @@ export default function CurtainOrdersClient() {
       const url = statusFilter ? `/api/curtain-orders?workStatus=${statusFilter}` : "/api/curtain-orders";
       const res = await fetch(url);
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(d.error || "تعذّر التحميل"); return; }
+      if (!res.ok) { toast.error(d.error || t("gErrLoad")); return; }
       setEntries(d.entries || []);
       setManufacturers(d.manufacturers || []);
       setSummary(d.summary || null);
@@ -77,7 +77,7 @@ export default function CurtainOrdersClient() {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(d.error || "تعذّر الحفظ"); await load(); return; }
+      if (!res.ok) { toast.error(d.error || t("gErrSave")); await load(); return; }
       await load();
     } finally { setSavingId(null); }
   };
@@ -86,7 +86,7 @@ export default function CurtainOrdersClient() {
     if (!confirm(t("coDeleteConfirm"))) return;
     const res = await fetch(`/api/curtain-orders/${id}`, { method: "DELETE" });
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(d.error || "تعذّر الحذف"); return; }
+    if (!res.ok) { toast.error(d.error || t("gErrDelete")); return; }
     await load();
   };
 
@@ -96,7 +96,7 @@ export default function CurtainOrdersClient() {
       body: JSON.stringify({ customerName: "", phoneCode: "+968", workStatus: "placed" }),
     });
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(d.error || "تعذّر الإضافة"); return; }
+    if (!res.ok) { toast.error(d.error || t("gErrAdd")); return; }
     await load();
   };
 

@@ -1611,6 +1611,41 @@ const translations = {
   october: { ar: "أكتوبر", en: "October" },
   november: { ar: "نوفمبر", en: "November" },
   december: { ar: "ديسمبر", en: "December" },
+
+  // ── Shared toast / error messages ──
+  gErrConn: { ar: "تعذّر الاتصال", en: "Connection failed" },
+  gErrFailed: { ar: "فشل", en: "Failed" },
+  gErrLoad: { ar: "تعذّر التحميل", en: "Couldn't load" },
+  gErrSave: { ar: "تعذّر الحفظ", en: "Couldn't save" },
+  gErrDelete: { ar: "تعذّر الحذف", en: "Couldn't delete" },
+  gErrAdd: { ar: "تعذّر الإضافة", en: "Couldn't add" },
+
+  // ── Delivery board: table columns & messages ──
+  dbColDay: { ar: "اليوم", en: "Day" },
+  dbColDate: { ar: "التاريخ", en: "Date" },
+  dbColCustomer: { ar: "العميل", en: "Customer" },
+  dbColRegion: { ar: "المنطقة", en: "Region" },
+  dbColAmount: { ar: "المبلغ", en: "Amount" },
+  dbColPay: { ar: "الدفع", en: "Payment" },
+  dbColStatus: { ar: "الحالة", en: "Status" },
+  dbColNotes: { ar: "ملاحظات", en: "Notes" },
+  dbColEntered: { ar: "المُدخل", en: "Entered by" },
+  dbColQuote: { ar: "الكوتيشن", en: "Quote" },
+  dbErrReadFile: { ar: "تعذّر قراءة الملف", en: "Couldn't read the file" },
+  dbNoRows: { ar: "لا يوجد صفوف مطابقة", en: "No matching rows" },
+  dayOne: { ar: "يوم", en: "day" },
+  dayMany: { ar: "أيام", en: "days" },
+
+  // ── Delivery calendar: actions ──
+  dcAddQuoteDay: { ar: "إضافة كوتيشن لهذا اليوم", en: "Add a quote to this day" },
+
+  // ── Settings: misc ──
+  seLogoPlaceholder: { ar: "الشعار", en: "Logo" },
+  seNone: { ar: "لا يوجد", en: "None" },
+
+  // ── Quote builder / catalog misc ──
+  qnAdditions: { ar: "إضافات", en: "Additions" },
+  catGlassDoorsEg: { ar: "أبواب زجاج", en: "Glass doors" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

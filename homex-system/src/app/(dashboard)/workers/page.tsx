@@ -110,7 +110,7 @@ export default function WorkersPage() {
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
           <h2 className="font-bold mb-4">{editingId ? t("wkEditTitle") : t("wkNew")}</h2>
           <div className="flex items-center gap-4 mb-4">
-            <Avatar color={color} name={name || "؟"} size={52} />
+            <Avatar color={color} name={name || "?"} size={52} />
             <div className="flex-1">
               <label className="text-xs font-bold text-gray-500 block mb-1">{t("wkName")}</label>
               <input value={name} onChange={(e) => setName(e.target.value)} className="field" placeholder={t("wkNamePh")} autoFocus />

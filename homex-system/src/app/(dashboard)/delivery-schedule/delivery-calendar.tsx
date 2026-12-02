@@ -32,9 +32,9 @@ const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "ماي�
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const STATUS = {
-  ready: { bar: "border-s-teal-500", bg: "bg-gray-50 dark:bg-gray-800/60", pill: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300", label: "جاهز" },
-  late: { bar: "border-s-red-500", bg: "bg-red-50 dark:bg-red-900/15", pill: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300", label: "متأخر" },
-  delivered: { bar: "border-s-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-900/15", pill: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300", label: "تم التوصيل" },
+  ready: { bar: "border-s-teal-500", bg: "bg-gray-50 dark:bg-gray-800/60", pill: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300" },
+  late: { bar: "border-s-red-500", bg: "bg-red-50 dark:bg-red-900/15", pill: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" },
+  delivered: { bar: "border-s-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-900/15", pill: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" },
 } as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -88,6 +88,7 @@ function Chip({ it, ctx, day }: { it: CalItem; ctx: CalCtx; day: Date }) {
 }
 
 function DayCell({ day, ctx }: { day: Date; ctx: CalCtx }) {
+  const { t } = useI18n();
   const dayItems = ctx.itemsOn(day);
   const isToday = sameDay(day, ctx.today);
   const busy = dayItems.length >= 3;
@@ -109,7 +110,7 @@ function DayCell({ day, ctx }: { day: Date; ctx: CalCtx }) {
         {ctx.canEdit
           ? <button
               onClick={(e) => { e.stopPropagation(); ctx.setAddDay(day); }}
-              title="إضافة كوتيشن لهذا اليوم"
+              title={t("dcAddQuoteDay")}
               className="w-5 h-5 rounded-md flex items-center justify-center text-gray-300 hover:text-white hover:bg-[#8b9a7b] transition-colors">
               <Plus className="w-3.5 h-3.5" />
             </button>
