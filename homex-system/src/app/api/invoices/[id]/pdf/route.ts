@@ -8,6 +8,8 @@ import {
   footerHtml, printDateStr, makeQr,
 } from "@/lib/pdf-brand";
 import { spreadAdditionalFee } from "@/lib/quote-calc";
+import { translateItemDesc } from "@/lib/item-desc-i18n";
+import { getLocale } from "@/lib/i18n-server";
 
 // GCC/ZATCA-style TLV field: tag + length + UTF-8 value.
 function tlv(tag: number, value: string): Buffer {
@@ -51,7 +53,10 @@ export async function GET(
     }
 
     const q = invoice.quotation;
-    const b = await loadBrand();
+    const locale = await getLocale();
+    const en = locale === "en";
+    const D = (ar: string, enText: string) => (en ? enText : ar);
+    const b = await loadBrand(locale);
 
     // Tax-invoice QR (seller, VAT no., timestamp, total, VAT) — TLV/base64.
     const tlvData = Buffer.concat([
@@ -64,7 +69,7 @@ export async function GET(
     const qrTax = await makeQr(tlvData);
 
     const fmtCur = (n: number) => n.toFixed(3);
-    const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString("ar-OM", { year: "numeric", month: "long", day: "numeric" });
+    const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString(en ? "en-GB" : "ar-OM", { year: "numeric", month: "long", day: "numeric" });
     const totalPaid = q.payments.reduce((sum, p) => sum + p.amount, 0);
     const remaining = q.total - totalPaid;
     const fullyPaid = remaining <= 0.0005;
@@ -78,22 +83,22 @@ export async function GET(
     const itemRows = displayItems.map((item, i) => `
       <tr>
         <td class="c-idx">${i + 1}</td>
-        <td class="c-desc">${esc(item.description)}</td>
+        <td class="c-desc">${esc(translateItemDesc(item.description, locale))}</td>
         <td class="c-qty">${item.quantity}</td>
         <td class="c-num">${fmtCur(item.unitPrice)}</td>
         <td class="c-num c-strong">${fmtCur(item.lineTotal)}</td>
       </tr>`).join("");
 
     const badge = fullyPaid
-      ? `<div class="badge paid">مدفوعة ✓</div>`
-      : (totalPaid > 0 ? `<div class="badge due">مدفوعة جزئياً</div>` : `<div class="badge due">غير مدفوعة</div>`);
+      ? `<div class="badge paid">${D("مدفوعة ✓", "Paid ✓")}</div>`
+      : (totalPaid > 0 ? `<div class="badge due">${D("مدفوعة جزئياً", "Partially paid")}</div>` : `<div class="badge due">${D("غير مدفوعة", "Unpaid")}</div>`);
 
     const html = `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${en ? "ltr" : "rtl"}" lang="${locale}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>فاتورة ضريبية - ${esc(invoice.invoiceNumber)}</title>
+<title>${D("فاتورة ضريبية", "Tax invoice")} - ${esc(invoice.invoiceNumber)}</title>
 ${brandCss()}
 </head>
 <body>
@@ -101,19 +106,19 @@ ${pdfToolbar(`/quotations/${q.id}`)}
 <div class="page">
   ${watermarkHtml(b)}
 
-  ${letterheadHtml(b, "فاتورة ضريبية", invoice.invoiceNumber, badge)}
+  ${letterheadHtml(b, D("فاتورة ضريبية", "Tax invoice"), invoice.invoiceNumber, badge)}
 
   <!-- META -->
   <div class="meta">
     <div class="meta-col">
-      <div class="meta-k">من</div>
+      <div class="meta-k">${D("من", "From")}</div>
       <div class="meta-name">${esc(b.companyName)}</div>
       ${b.companyAddress ? `<div class="meta-line">${esc(b.companyAddress)}</div>` : ""}
       ${b.companyPhone ? `<div class="meta-line num">${esc(b.companyPhone)}</div>` : ""}
-      ${b.companyVat ? `<div class="meta-line">الرقم الضريبي: ${esc(b.companyVat)}</div>` : ""}
+      ${b.companyVat ? `<div class="meta-line">${D("الرقم الضريبي", "VAT number")}: ${esc(b.companyVat)}</div>` : ""}
     </div>
     <div class="meta-col right">
-      <div class="meta-k">إلى العميل</div>
+      <div class="meta-k">${D("إلى العميل", "To customer")}</div>
       <div class="meta-name">${esc(q.customer.name)}</div>
       <div class="meta-line num">${esc(q.customer.phoneCode)} ${esc(q.customer.phone)}</div>
       <div class="meta-line">${esc(q.customer.governorate)} – ${esc(q.customer.wilayat)}</div>
@@ -123,19 +128,19 @@ ${pdfToolbar(`/quotations/${q.id}`)}
 
   <!-- FACTS -->
   <div class="facts">
-    <div class="fact"><div class="k">تاريخ الإصدار</div><div class="v">${fmtDate(invoice.issuedAt)}</div></div>
-    <div class="fact"><div class="k">رقم العرض</div><div class="v num">${esc(q.quoteNumber)}</div></div>
-    ${invoice.issuer?.name ? `<div class="fact"><div class="k">أصدرها</div><div class="v">${esc(invoice.issuer.name)}</div></div>` : ""}
+    <div class="fact"><div class="k">${D("تاريخ الإصدار", "Issue date")}</div><div class="v">${fmtDate(invoice.issuedAt)}</div></div>
+    <div class="fact"><div class="k">${D("رقم العرض", "Quote number")}</div><div class="v num">${esc(q.quoteNumber)}</div></div>
+    ${invoice.issuer?.name ? `<div class="fact"><div class="k">${D("أصدرها", "Issued by")}</div><div class="v">${esc(invoice.issuer.name)}</div></div>` : ""}
   </div>
 
   <!-- ITEMS -->
-  <div class="sec"><span class="bar"></span><span class="ic">${iconLines}</span><h2>تفاصيل البنود</h2><span class="rule"></span></div>
+  <div class="sec"><span class="bar"></span><span class="ic">${iconLines}</span><h2>${D("تفاصيل البنود", "Item details")}</h2><span class="rule"></span></div>
   <table class="items">
     <thead><tr>
-      <th class="ta-c" style="width:38px">م</th><th>الوصف</th>
-      <th class="ta-c" style="width:64px">الكمية</th>
-      <th class="ta-c" style="width:120px">سعر الوحدة (ر.ع)</th>
-      <th class="ta-c" style="width:120px">الإجمالي (ر.ع)</th>
+      <th class="ta-c" style="width:38px">${D("م", "#")}</th><th>${D("الوصف", "Description")}</th>
+      <th class="ta-c" style="width:64px">${D("الكمية", "Qty")}</th>
+      <th class="ta-c" style="width:120px">${D("سعر الوحدة (ر.ع)", "Unit price (OMR)")}</th>
+      <th class="ta-c" style="width:120px">${D("الإجمالي (ر.ع)", "Total (OMR)")}</th>
     </tr></thead>
     <tbody>${itemRows}</tbody>
   </table>
@@ -143,26 +148,26 @@ ${pdfToolbar(`/quotations/${q.id}`)}
   <!-- TOTALS: tax QR on the right, totals card on the left -->
   <div class="totals">
     ${qrTax ? `<div class="totals-qr">
-      <div class="tq"><img src="${qrTax}" alt="Tax QR" /><div class="cap"><b>فاتورة ضريبية</b><br/>امسح للتحقق</div></div>
+      <div class="tq"><img src="${qrTax}" alt="Tax QR" /><div class="cap"><b>${D("فاتورة ضريبية", "Tax invoice")}</b><br/>${D("امسح للتحقق", "Scan to verify")}</div></div>
     </div>` : ""}
     <div class="totals-card">
-      <div class="tt sub"><span class="l">الإجمالي الفرعي</span><span class="v">${fmtCur(displaySubtotal)} <span style="color:var(--muted);font-weight:600">ر.ع</span></span></div>
-      <div class="tt"><span class="l">ضريبة القيمة المضافة ${(q.vatRate * 100).toFixed(0)}%</span><span class="v">${fmtCur(q.vatAmount)}</span></div>
-      ${q.discountAmount > 0 ? `<div class="tt"><span class="l">الخصم</span><span class="v" style="color:#a4442f">− ${fmtCur(q.discountAmount)}</span></div>` : ""}
-      <div class="tt grand"><span class="l">المبلغ الإجمالي</span><span class="v">${fmtCur(q.total)} ر.ع</span></div>
+      <div class="tt sub"><span class="l">${D("الإجمالي الفرعي", "Subtotal")}</span><span class="v">${fmtCur(displaySubtotal)} <span style="color:var(--muted);font-weight:600">${D("ر.ع", "OMR")}</span></span></div>
+      <div class="tt"><span class="l">${D("ضريبة القيمة المضافة", "VAT")} ${(q.vatRate * 100).toFixed(0)}%</span><span class="v">${fmtCur(q.vatAmount)}</span></div>
+      ${q.discountAmount > 0 ? `<div class="tt"><span class="l">${D("الخصم", "Discount")}</span><span class="v" style="color:#a4442f">− ${fmtCur(q.discountAmount)}</span></div>` : ""}
+      <div class="tt grand"><span class="l">${D("المبلغ الإجمالي", "Grand total")}</span><span class="v">${fmtCur(q.total)} ${D("ر.ع", "OMR")}</span></div>
     </div>
   </div>
 
   <!-- PAYMENT STATUS -->
   <div class="paybar">
-    <div class="paybox total"><div class="l">إجمالي الفاتورة</div><div class="n">${fmtCur(q.total)} <span class="u">ر.ع</span></div></div>
-    <div class="paybox paid"><div class="l">المدفوع</div><div class="n">${fmtCur(totalPaid)} <span class="u">ر.ع</span></div></div>
-    <div class="paybox ${remaining > 0 ? "due" : "paid"}"><div class="l">المتبقّي</div><div class="n">${fmtCur(Math.max(remaining, 0))} <span class="u">ر.ع</span></div></div>
+    <div class="paybox total"><div class="l">${D("إجمالي الفاتورة", "Invoice total")}</div><div class="n">${fmtCur(q.total)} <span class="u">${D("ر.ع", "OMR")}</span></div></div>
+    <div class="paybox paid"><div class="l">${D("المدفوع", "Paid")}</div><div class="n">${fmtCur(totalPaid)} <span class="u">${D("ر.ع", "OMR")}</span></div></div>
+    <div class="paybox ${remaining > 0 ? "due" : "paid"}"><div class="l">${D("المتبقّي", "Remaining")}</div><div class="n">${fmtCur(Math.max(remaining, 0))} <span class="u">${D("ر.ع", "OMR")}</span></div></div>
   </div>
 
-  <div class="note">هذه فاتورة ضريبية رسمية صادرة عن ${esc(b.companyName)}. يُرجى الاحتفاظ بها للمراجعة. رمز الاستجابة السريعة أعلاه يتضمن بيانات الفاتورة الضريبية.</div>
+  <div class="note">${D(`هذه فاتورة ضريبية رسمية صادرة عن ${esc(b.companyName)}. يُرجى الاحتفاظ بها للمراجعة. رمز الاستجابة السريعة أعلاه يتضمن بيانات الفاتورة الضريبية.`, `This is an official tax invoice issued by ${esc(b.companyName)}. Please keep it for your records. The QR code above contains the tax invoice data.`)}</div>
 
-  ${await footerHtml(b, printDateStr())}
+  ${await footerHtml(b, printDateStr(), locale)}
 </div>
 </body>
 </html>`;

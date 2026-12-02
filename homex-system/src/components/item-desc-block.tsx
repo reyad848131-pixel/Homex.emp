@@ -1,12 +1,15 @@
 "use client";
 
 import { parseItemDesc } from "@/lib/item-desc";
+import { translateItemDesc } from "@/lib/item-desc-i18n";
+import { useI18n } from "@/lib/i18n";
 
 // Structured, readable rendering of an item's description (see parseItemDesc):
 // a bold title with measurements, the accessories as highlighted chips, and the
 // remaining attributes as compact tags. Used anywhere an item is shown.
 export function ItemDescBlock({ text, compact }: { text: string; compact?: boolean }) {
-  const { title, accessories, others } = parseItemDesc(text);
+  const { locale } = useI18n();
+  const { title, accessories, others } = parseItemDesc(translateItemDesc(text, locale));
   if (!title && accessories.length === 0 && others.length === 0) return null;
   return (
     <div className="space-y-1.5">

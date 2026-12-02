@@ -9,6 +9,8 @@ import { pdfToolbar } from "@/lib/pdf-shell";
 import { spreadAdditionalFee } from "@/lib/quote-calc";
 import QRCode from "qrcode";
 import { applyQuoteLocation } from "@/lib/quote-location";
+import { translateItemDesc } from "@/lib/item-desc-i18n";
+import { getLocale, type Locale } from "@/lib/i18n-server";
 
 // Official quotation document (premium redesign). Rendered on screen (with the
 // save toolbar) and by headless Chromium for the WhatsApp PDF via pdf-file.
@@ -37,12 +39,18 @@ export async function buildQuotationPdfHtml(
   quotation: QuotationForPdf,
   s: Record<string, string>,
   opts: { toolbar?: string } = {},
+  locale: Locale = "ar",
 ): Promise<string> {
+    // When the viewer's language is English, the whole document follows: fixed
+    // labels via D(), auto-built item descriptions via translateItemDesc(), and
+    // the default company lines via English fallbacks (custom values are kept).
+    const en = locale === "en";
+    const D = (ar: string, enText: string) => (en ? enText : ar);
     const companyName = s.company_name || "Homex";
     const companyPhone = s.company_phone || "+968 97460716";
-    const companyAddress = s.company_address || "بهلاء، محافظة الداخلية، عُمان";
-    const companySubtitle = s.company_subtitle || "مطابخ · خزائن · أثاث مخصص وتصميم داخلي";
-    const companyFactory = s.company_factory || "شركة تابعة لمصنع سلطان النبهاني للمنتجات الخشبية — بهلاء، عُمان";
+    const companyAddress = s.company_address || D("بهلاء، محافظة الداخلية، عُمان", "Bahla, Al Dakhiliyah, Oman");
+    const companySubtitle = s.company_subtitle || D("مطابخ · خزائن · أثاث مخصص وتصميم داخلي", "Kitchens · Wardrobes · Custom furniture & interior design");
+    const companyFactory = s.company_factory || D("شركة تابعة لمصنع سلطان النبهاني للمنتجات الخشبية — بهلاء، عُمان", "A subsidiary of Sultan Al-Nabhani Wood Products Factory — Bahla, Oman");
     const companyCR = s.company_cr || "";
     const termsConditions = s.terms_conditions || "";
     const companyLogo = s.company_logo || "";
@@ -74,7 +82,7 @@ export async function buildQuotationPdfHtml(
     const wmImage = s.wm_image || companyLogo; // custom image, else the logo
 
     const fmtCur = (n: number) => n.toFixed(3);
-    const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString("ar-OM", { year: "numeric", month: "long", day: "numeric" });
+    const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString(en ? "en-GB" : "ar-OM", { year: "numeric", month: "long", day: "numeric" });
     const now = new Date();
     const printDate = `${now.getDate().toString().padStart(2, "0")}/${(now.getMonth() + 1).toString().padStart(2, "0")}/${now.getFullYear()}`;
 
@@ -98,13 +106,13 @@ export async function buildQuotationPdfHtml(
       // description. Prices are ASCII so they read clearly as a price; the
       // الإجمالي column still shows the full line total. Empty for older quotes.
       const addons = xlines.length === 0 ? "" : `
-        <div class="addons"><span class="k">+ إضافات:</span> ${xlines.map((x) =>
-          `${esc(x.label)}${x.qty > 1 ? ` ×${x.qty}` : ""} <span class="p">${plainAmount(x.total)} OMR</span>`
+        <div class="addons"><span class="k">${D("+ إضافات:", "+ Add-ons:")}</span> ${xlines.map((x) =>
+          `${esc(translateItemDesc(x.label, locale))}${x.qty > 1 ? ` ×${x.qty}` : ""} <span class="p">${plainAmount(x.total)} OMR</span>`
         ).join(`<span class="d">·</span>`)}</div>`;
       return `
       <tr>
         <td class="c-idx">${i + 1}</td>
-        <td class="c-desc">${esc(hideBackPanelFromDesc(item.description))}${addons}</td>
+        <td class="c-desc">${esc(translateItemDesc(hideBackPanelFromDesc(item.description), locale))}${addons}</td>
         <td class="c-qty">${item.quantity}</td>
         <td class="c-num">${fmtCur(item.unitPrice)}</td>
         <td class="c-num c-strong">${fmtCur(item.lineTotal)}</td>
@@ -137,21 +145,21 @@ export async function buildQuotationPdfHtml(
 
     const signed = !!quotation.signedAt;
     const signedDate = quotation.signedAt
-      ? new Date(quotation.signedAt).toLocaleDateString("ar-OM", { year: "numeric", month: "long", day: "numeric" })
+      ? new Date(quotation.signedAt).toLocaleDateString(en ? "en-GB" : "ar-OM", { year: "numeric", month: "long", day: "numeric" })
       : "";
 
     const monogram = (esc(companyName).trim()[0] || "H").toUpperCase();
     const iconLines = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#8b9a7b" stroke-width="2" stroke-linecap="round"><line x1="8" y1="7" x2="20" y2="7"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="17" x2="20" y2="17"/><circle cx="4" cy="7" r="1.4" fill="#8b9a7b" stroke="none"/><circle cx="4" cy="12" r="1.4" fill="#8b9a7b" stroke="none"/><circle cx="4" cy="17" r="1.4" fill="#8b9a7b" stroke="none"/></svg>`;
 
     // Footer letterhead line, reused on both pages.
-    const footerLine = [companyPhone, companyAddress, companyCR ? `س.ت ${companyCR}` : "", companyWebsite]
+    const footerLine = [companyPhone, companyAddress, companyCR ? `${D("س.ت", "CR")} ${companyCR}` : "", companyWebsite]
       .filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
 
     const html = `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${en ? "ltr" : "rtl"}" lang="${locale}">
 <head>
 <meta charset="UTF-8">
-<title>عرض سعر - ${esc(quotation.quoteNumber)}</title>
+<title>${D("عرض سعر", "Quotation")} - ${esc(quotation.quoteNumber)}</title>
 <style>
   /* 100% brand fonts: Cairo (Arabic) + Montserrat (Latin), same as the app. */
   @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Montserrat:wght@600;700;800&display=swap');
@@ -243,7 +251,7 @@ export async function buildQuotationPdfHtml(
 
   /* ===== ITEMS ===== */
   .items { width:calc(100% - 88px); margin:14px 44px 0; border-collapse:collapse; }
-  .items thead th { background:var(--green); color:#fff; font-size:11.5px; font-weight:700; padding:11px 14px; text-align:right; letter-spacing:.3px; }
+  .items thead th { background:var(--green); color:#fff; font-size:11.5px; font-weight:700; padding:11px 14px; text-align:start; letter-spacing:.3px; }
   .items thead th:first-child { border-start-start-radius:8px; }
   .items thead th:last-child { border-start-end-radius:8px; }
   .items tbody td { padding:11px 14px; font-size:13px; border-bottom:1px solid var(--line); vertical-align:top; }
@@ -251,7 +259,7 @@ export async function buildQuotationPdfHtml(
   .c-idx { text-align:center; width:38px; color:var(--muted); }
   .c-desc { font-weight:500; }
   .c-qty { text-align:center; width:64px; }
-  .c-num { text-align:left; width:120px; font-variant-numeric:tabular-nums; direction:ltr; }
+  .c-num { text-align:end; width:120px; font-variant-numeric:tabular-nums; direction:ltr; }
   .c-strong { font-weight:800; color:var(--sage-d); }
   .items thead th.ta-c { text-align:center; }
   /* Compact one-line add-ons breakdown under the item description (shown to the
@@ -352,22 +360,22 @@ ${opts.toolbar || ""}
       <div class="lh-factory">${esc(companyFactory)}</div>
     </div>
     <div class="lh-doc">
-      <div class="k">عرض سعر</div>
+      <div class="k">${D("عرض سعر", "Quotation")}</div>
       <div class="v num">${esc(quotation.quoteNumber)}</div>
-      ${signed ? `<div class="badge">موقّع ✓</div>` : ``}
+      ${signed ? `<div class="badge">${D("موقّع ✓", "Signed ✓")}</div>` : ``}
     </div>
   </div>
 
   <!-- META -->
   <div class="meta">
     <div class="meta-col">
-      <div class="meta-k">من</div>
+      <div class="meta-k">${D("من", "From")}</div>
       <div class="meta-name">${esc(companyName)}</div>
       ${companyAddress ? `<div class="meta-line">${esc(companyAddress)}</div>` : ""}
       ${companyPhone ? `<div class="meta-line num">${esc(companyPhone)}</div>` : ""}
     </div>
     <div class="meta-col right">
-      <div class="meta-k">إلى العميل</div>
+      <div class="meta-k">${D("إلى العميل", "To customer")}</div>
       <div class="meta-name">${esc(quotation.customer.name)}</div>
       <div class="meta-line num">${esc(quotation.customer.phoneCode)} ${esc(quotation.customer.phone)}</div>
       <div class="meta-line">${esc(quotation.customer.governorate)} – ${esc(quotation.customer.wilayat)}</div>
@@ -377,19 +385,19 @@ ${opts.toolbar || ""}
 
   <!-- FACTS -->
   <div class="facts">
-    <div class="fact"><div class="k">التاريخ</div><div class="v">${fmtDate(quotation.createdAt)}</div></div>
-    ${quotation.validUntil ? `<div class="fact"><div class="k">صالح حتى</div><div class="v">${fmtDate(quotation.validUntil)}</div></div>` : ""}
-    ${quotation.deliveryDate ? `<div class="fact"><div class="k">موعد التسليم</div><div class="v accent">${fmtDate(quotation.deliveryDate)}</div></div>` : ""}
+    <div class="fact"><div class="k">${D("التاريخ", "Date")}</div><div class="v">${fmtDate(quotation.createdAt)}</div></div>
+    ${quotation.validUntil ? `<div class="fact"><div class="k">${D("صالح حتى", "Valid until")}</div><div class="v">${fmtDate(quotation.validUntil)}</div></div>` : ""}
+    ${quotation.deliveryDate ? `<div class="fact"><div class="k">${D("موعد التسليم", "Delivery date")}</div><div class="v accent">${fmtDate(quotation.deliveryDate)}</div></div>` : ""}
   </div>
 
   <!-- ITEMS -->
-  <div class="sec"><span class="bar"></span><span class="ic">${iconLines}</span><h2>تفاصيل البنود</h2><span class="rule"></span></div>
+  <div class="sec"><span class="bar"></span><span class="ic">${iconLines}</span><h2>${D("تفاصيل البنود", "Item details")}</h2><span class="rule"></span></div>
   <table class="items">
     <thead><tr>
-      <th class="ta-c" style="width:38px">م</th><th>الوصف</th>
-      <th class="ta-c" style="width:64px">الكمية</th>
-      <th class="ta-c" style="width:120px">سعر الوحدة (ر.ع)</th>
-      <th class="ta-c" style="width:120px">الإجمالي (ر.ع)</th>
+      <th class="ta-c" style="width:38px">${D("م", "#")}</th><th>${D("الوصف", "Description")}</th>
+      <th class="ta-c" style="width:64px">${D("الكمية", "Qty")}</th>
+      <th class="ta-c" style="width:120px">${D("سعر الوحدة (ر.ع)", "Unit price (OMR)")}</th>
+      <th class="ta-c" style="width:120px">${D("الإجمالي (ر.ع)", "Total (OMR)")}</th>
     </tr></thead>
     <tbody>${itemRows}</tbody>
   </table>
@@ -397,33 +405,33 @@ ${opts.toolbar || ""}
   <!-- TOTALS: QR codes on the right, totals card on the left -->
   <div class="totals">
     ${(qrInsta || qrMaps) ? `<div class="totals-qr">
-      ${qrInsta ? `<div class="tq"><img src="${qrInsta}" alt="Instagram" /><div class="cap"><b>إنستقرام</b><br/>${esc(companyInstagram.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "@").replace(/\/$/, ""))}</div></div>` : ""}
-      ${qrMaps ? `<div class="tq"><img src="${qrMaps}" alt="Location" /><div class="cap"><b>موقع المصنع</b><br/>امسح للوصول</div></div>` : ""}
+      ${qrInsta ? `<div class="tq"><img src="${qrInsta}" alt="Instagram" /><div class="cap"><b>${D("إنستقرام", "Instagram")}</b><br/>${esc(companyInstagram.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "@").replace(/\/$/, ""))}</div></div>` : ""}
+      ${qrMaps ? `<div class="tq"><img src="${qrMaps}" alt="Location" /><div class="cap"><b>${D("موقع المصنع", "Factory location")}</b><br/>${D("امسح للوصول", "Scan to open")}</div></div>` : ""}
     </div>` : ""}
     <div class="totals-card">
-      <div class="tt sub"><span class="l">الإجمالي الفرعي</span><span class="v">${fmtCur(displaySubtotal)} <span style="color:var(--muted);font-weight:600">ر.ع</span></span></div>
-      <div class="tt"><span class="l">ضريبة القيمة المضافة ${(quotation.vatRate * 100).toFixed(0)}%</span><span class="v">${fmtCur(quotation.vatAmount)}</span></div>
-      ${quotation.discountAmount > 0 ? `<div class="tt"><span class="l">الخصم</span><span class="v" style="color:#a4442f">− ${fmtCur(quotation.discountAmount)}</span></div>` : ""}
-      <div class="tt grand"><span class="l">المبلغ الإجمالي</span><span class="v">${fmtCur(quotation.total)} ر.ع</span></div>
-      ${quotation.advanceAmount > 0 ? `<div class="tt adv"><span class="l">الدفعة المقدمة${quotation.advanceIsFixed ? "" : ` (${Math.round(quotation.advancePct)}%)`}</span><span class="v">${fmtCur(quotation.advanceAmount)} ر.ع</span></div>` : ""}
+      <div class="tt sub"><span class="l">${D("الإجمالي الفرعي", "Subtotal")}</span><span class="v">${fmtCur(displaySubtotal)} <span style="color:var(--muted);font-weight:600">${D("ر.ع", "OMR")}</span></span></div>
+      <div class="tt"><span class="l">${D("ضريبة القيمة المضافة", "VAT")} ${(quotation.vatRate * 100).toFixed(0)}%</span><span class="v">${fmtCur(quotation.vatAmount)}</span></div>
+      ${quotation.discountAmount > 0 ? `<div class="tt"><span class="l">${D("الخصم", "Discount")}</span><span class="v" style="color:#a4442f">− ${fmtCur(quotation.discountAmount)}</span></div>` : ""}
+      <div class="tt grand"><span class="l">${D("المبلغ الإجمالي", "Grand total")}</span><span class="v">${fmtCur(quotation.total)} ${D("ر.ع", "OMR")}</span></div>
+      ${quotation.advanceAmount > 0 ? `<div class="tt adv"><span class="l">${D("الدفعة المقدمة", "Advance")}${quotation.advanceIsFixed ? "" : ` (${Math.round(quotation.advancePct)}%)`}</span><span class="v">${fmtCur(quotation.advanceAmount)} ${D("ر.ع", "OMR")}</span></div>` : ""}
     </div>
   </div>
 
   <!-- NOTE -->
-  <div class="note">${quotation.notes ? esc(quotation.notes) : "هذا السعر تقديري ويعتمد على المواصفات المدخلة — يُؤكَّد السعر النهائي بعد المعاينة الفعلية."}</div>
+  <div class="note">${quotation.notes ? esc(quotation.notes) : D("هذا السعر تقديري ويعتمد على المواصفات المدخلة — يُؤكَّد السعر النهائي بعد المعاينة الفعلية.", "This price is an estimate based on the entered specifications — the final price is confirmed after an on-site measurement.")}</div>
 
   <!-- APPROVAL / SIGNATURE (full width, no QR) -->
   <div class="approve">
     <div class="sign-cols">
       <div class="sign-box">
-        <div class="t">توقيع العميل</div>
+        <div class="t">${D("توقيع العميل", "Customer signature")}</div>
         <div class="sign-line" style="justify-content:${signJustify};align-items:${signAlign}">${signed && quotation.signatureData ? `<img src="${quotation.signatureData}" alt="signature" style="max-height:${signSize}px" />` : ``}</div>
-        <div class="sign-meta"><span>${signed ? esc(quotation.signerName || "") : "الاسم"}</span><span>${signed ? esc(signedDate) : "التاريخ"}</span></div>
+        <div class="sign-meta"><span>${signed ? esc(quotation.signerName || "") : D("الاسم", "Name")}</span><span>${signed ? esc(signedDate) : D("التاريخ", "Date")}</span></div>
       </div>
       <div class="sign-box">
-        <div class="t">ختم وتوقيع الشركة</div>
+        <div class="t">${D("ختم وتوقيع الشركة", "Company stamp & signature")}</div>
         <div class="sign-line stamp-line" style="justify-content:${stampJustify};align-items:${stampAlign}">${companyStamp ? `<img class="stamp-img" style="max-height:${stampSize}px" src="${companyStamp}" alt="stamp" />` : ``}</div>
-        <div class="sign-meta"><span>معتمد من الشركة</span><span></span></div>
+        <div class="sign-meta"><span>${D("معتمد من الشركة", "Approved by the company")}</span><span></span></div>
       </div>
     </div>
   </div>
@@ -431,7 +439,7 @@ ${opts.toolbar || ""}
   <!-- TERMS (flows right under the signatures, filling the free space) -->
   ${(termsConditions || signed) ? `
   <div class="terms">
-    <div class="sec" style="margin:0 0 6px"><span class="bar"></span><span class="ic">${iconLines}</span><h2>الشروط والمواصفات</h2><span class="rule"></span></div>
+    <div class="sec" style="margin:0 0 6px"><span class="bar"></span><span class="ic">${iconLines}</span><h2>${D("الشروط والمواصفات", "Terms & specifications")}</h2><span class="rule"></span></div>
     <div style="margin-top:16px">${termsHtml}</div>
   </div>` : ""}
 
@@ -470,9 +478,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     applyQuoteLocation(quotation);
 
     const s = await getSettings();
+    const locale = await getLocale();
     const html = await buildQuotationPdfHtml(quotation, s, {
       toolbar: pdfToolbar(`/quotations/${id}`, `/api/quotations/${id}/pdf-file`),
-    });
+    }, locale);
     return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   } catch (e) {
     console.error("API error [/api/quotations/[id]/pdf]:", e);

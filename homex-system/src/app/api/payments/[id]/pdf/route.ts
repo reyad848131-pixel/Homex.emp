@@ -8,6 +8,7 @@ import {
   loadBrand, esc, iconLines, brandCss, watermarkHtml, letterheadHtml,
   footerHtml, printDateStr,
 } from "@/lib/pdf-brand";
+import { getLocale } from "@/lib/i18n-server";
 
 // Official payment receipt (سند قبض) — same premium brand identity as the
 // quotation and invoice (Cairo + Montserrat, Iridium + sage, letterhead /
@@ -18,6 +19,13 @@ const METHOD_AR: Record<string, string> = {
   cheque: "شيك",
   card: "بطاقة",
   financing: "تمويل",
+};
+const METHOD_EN: Record<string, string> = {
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
+  cheque: "Cheque",
+  card: "Card",
+  financing: "Financing",
 };
 
 export async function GET(
@@ -52,11 +60,14 @@ export async function GET(
     }
 
     const q = payment.quotation;
-    const b = await loadBrand();
+    const locale = await getLocale();
+    const en = locale === "en";
+    const D = (ar: string, enText: string) => (en ? enText : ar);
+    const b = await loadBrand(locale);
 
     const fmt = (n: number) => roundMoney(n).toFixed(3);
     const fmtDate = (d: Date | string) =>
-      new Date(d).toLocaleDateString("ar-OM", { year: "numeric", month: "long", day: "numeric" });
+      new Date(d).toLocaleDateString(en ? "en-GB" : "ar-OM", { year: "numeric", month: "long", day: "numeric" });
 
     const totalPaid = roundMoney(q.payments.reduce((sum, p) => sum + p.amount, 0));
     const remaining = roundMoney(Math.max(q.total - totalPaid, 0));
@@ -66,11 +77,11 @@ export async function GET(
       `<div class="kv"><div class="kk">${esc(k)}</div><div class="vv"${ltr ? ' style="direction:ltr;text-align:left"' : ""}>${v}</div></div>`;
 
     const html = `<!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${en ? "ltr" : "rtl"}" lang="${locale}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>سند قبض - ${esc(receiptNo)}</title>
+<title>${D("سند قبض", "Payment receipt")} - ${esc(receiptNo)}</title>
 ${brandCss()}
 <style>
   .hero{margin:26px 44px 0;background:linear-gradient(135deg,var(--green) 0%,var(--green-2) 100%);color:#fff;border-radius:16px;padding:26px 30px;text-align:center;position:relative;overflow:hidden}
@@ -95,42 +106,42 @@ ${pdfToolbar(`/quotations/${q.id}`)}
 <div class="page">
   ${watermarkHtml(b)}
 
-  ${letterheadHtml(b, "سند قبض", receiptNo, `<div class="badge paid">إيصال دفعة</div>`)}
+  ${letterheadHtml(b, D("سند قبض", "Payment receipt"), receiptNo, `<div class="badge paid">${D("إيصال دفعة", "Payment receipt")}</div>`)}
 
   <!-- HERO AMOUNT -->
   <div class="hero">
-    <div class="l">المبلغ المستلم</div>
-    <div class="val">${fmt(payment.amount)} <span class="u">ر.ع</span></div>
+    <div class="l">${D("المبلغ المستلم", "Amount received")}</div>
+    <div class="val">${fmt(payment.amount)} <span class="u">${D("ر.ع", "OMR")}</span></div>
   </div>
 
   <!-- DETAILS -->
-  <div class="sec"><span class="bar"></span><span class="ic">${iconLines}</span><h2>تفاصيل الدفعة</h2><span class="rule"></span></div>
+  <div class="sec"><span class="bar"></span><span class="ic">${iconLines}</span><h2>${D("تفاصيل الدفعة", "Payment details")}</h2><span class="rule"></span></div>
   <div class="kvgrid">
-    ${kv("استلمنا من", esc(q.customer.name))}
-    ${kv("عن عرض السعر", esc(q.quoteNumber), true)}
-    ${kv("طريقة الدفع", esc(METHOD_AR[payment.method] || payment.method))}
-    ${payment.reference ? kv("المرجع", esc(payment.reference), true) : ""}
-    ${kv("التاريخ", fmtDate(payment.paidAt))}
-    ${payment.recorder?.name ? kv("المستلِم", esc(payment.recorder.name)) : ""}
-    ${payment.notes ? kv("ملاحظات", esc(payment.notes)) : ""}
+    ${kv(D("استلمنا من", "Received from"), esc(q.customer.name))}
+    ${kv(D("عن عرض السعر", "For quote"), esc(q.quoteNumber), true)}
+    ${kv(D("طريقة الدفع", "Payment method"), esc((en ? METHOD_EN : METHOD_AR)[payment.method] || payment.method))}
+    ${payment.reference ? kv(D("المرجع", "Reference"), esc(payment.reference), true) : ""}
+    ${kv(D("التاريخ", "Date"), fmtDate(payment.paidAt))}
+    ${payment.recorder?.name ? kv(D("المستلِم", "Received by"), esc(payment.recorder.name)) : ""}
+    ${payment.notes ? kv(D("ملاحظات", "Notes"), esc(payment.notes)) : ""}
   </div>
 
   <!-- PAYMENT STATUS -->
   <div class="paybar">
-    <div class="paybox total"><div class="l">إجمالي العرض</div><div class="n">${fmt(q.total)} <span class="u">ر.ع</span></div></div>
-    <div class="paybox paid"><div class="l">إجمالي المدفوع</div><div class="n">${fmt(totalPaid)} <span class="u">ر.ع</span></div></div>
-    <div class="paybox ${remaining > 0 ? "due" : "paid"}"><div class="l">المتبقّي</div><div class="n">${fmt(remaining)} <span class="u">ر.ع</span></div></div>
+    <div class="paybox total"><div class="l">${D("إجمالي العرض", "Quote total")}</div><div class="n">${fmt(q.total)} <span class="u">${D("ر.ع", "OMR")}</span></div></div>
+    <div class="paybox paid"><div class="l">${D("إجمالي المدفوع", "Total paid")}</div><div class="n">${fmt(totalPaid)} <span class="u">${D("ر.ع", "OMR")}</span></div></div>
+    <div class="paybox ${remaining > 0 ? "due" : "paid"}"><div class="l">${D("المتبقّي", "Remaining")}</div><div class="n">${fmt(remaining)} <span class="u">${D("ر.ع", "OMR")}</span></div></div>
   </div>
 
   <!-- SIGNATURES -->
   <div class="sign-cols">
-    <div class="sign-box"><div class="t">المستلِم</div><div class="line"></div></div>
-    <div class="sign-box"><div class="t">العميل</div><div class="line"></div></div>
+    <div class="sign-box"><div class="t">${D("المستلِم", "Received by")}</div><div class="line"></div></div>
+    <div class="sign-box"><div class="t">${D("العميل", "Customer")}</div><div class="line"></div></div>
   </div>
 
-  <div class="note">هذا السند بمثابة إيصال رسمي باستلام المبلغ المذكور أعلاه، صادر عن ${esc(b.companyName)}.</div>
+  <div class="note">${D(`هذا السند بمثابة إيصال رسمي باستلام المبلغ المذكور أعلاه، صادر عن ${esc(b.companyName)}.`, `This document is an official receipt for the amount received above, issued by ${esc(b.companyName)}.`)}</div>
 
-  ${await footerHtml(b, printDateStr())}
+  ${await footerHtml(b, printDateStr(), locale)}
 </div>
 </body>
 </html>`;

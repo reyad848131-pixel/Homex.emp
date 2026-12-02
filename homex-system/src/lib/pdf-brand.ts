@@ -1,5 +1,6 @@
 import { getSettings } from "@/lib/settings";
 import QRCode from "qrcode";
+import type { Locale } from "@/lib/i18n-server";
 
 // Shared brand design system for the printable documents (invoice, payment
 // receipt). It mirrors the official quotation PDF 1:1 — same Cairo + Montserrat
@@ -34,8 +35,10 @@ export interface BrandCtx {
   wmImage: string;
 }
 
-export async function loadBrand(): Promise<BrandCtx> {
+export async function loadBrand(locale: Locale = "ar"): Promise<BrandCtx> {
   const s = await getSettings();
+  const en = locale === "en";
+  const D = (ar: string, enText: string) => (en ? enText : ar);
   const companyName = s.company_name || "Homex";
   const companyInstagram = s.company_instagram || "";
   const instaUrl = companyInstagram
@@ -46,9 +49,9 @@ export async function loadBrand(): Promise<BrandCtx> {
   return {
     companyName,
     companyPhone: s.company_phone || "+968 97460716",
-    companyAddress: s.company_address || "بهلاء، محافظة الداخلية، عُمان",
-    companySubtitle: s.company_subtitle || "مطابخ · خزائن · أثاث مخصص وتصميم داخلي",
-    companyFactory: s.company_factory || "شركة تابعة لمصنع سلطان النبهاني للمنتجات الخشبية — بهلاء، عُمان",
+    companyAddress: s.company_address || D("بهلاء، محافظة الداخلية، عُمان", "Bahla, Al Dakhiliyah, Oman"),
+    companySubtitle: s.company_subtitle || D("مطابخ · خزائن · أثاث مخصص وتصميم داخلي", "Kitchens · Wardrobes · Custom furniture & interior design"),
+    companyFactory: s.company_factory || D("شركة تابعة لمصنع سلطان النبهاني للمنتجات الخشبية — بهلاء، عُمان", "A subsidiary of Sultan Al-Nabhani Wood Products Factory — Bahla, Oman"),
     companyCR,
     companyVat: s.company_vat || companyCR || "",
     companyLogo,
@@ -221,15 +224,16 @@ export function letterheadHtml(b: BrandCtx, docLabel: string, docNumber: string,
 
 // Letterhead footer with the contact line, wordmark, print date and the
 // Instagram / factory-location QR strip (built from settings).
-export async function footerHtml(b: BrandCtx, printDate: string): Promise<string> {
-  const footerLine = [b.companyPhone, b.companyAddress, b.companyCR ? `س.ت ${b.companyCR}` : "", b.companyWebsite]
+export async function footerHtml(b: BrandCtx, printDate: string, locale: Locale = "ar"): Promise<string> {
+  const D = (ar: string, enText: string) => (locale === "en" ? enText : ar);
+  const footerLine = [b.companyPhone, b.companyAddress, b.companyCR ? `${D("س.ت", "CR")} ${b.companyCR}` : "", b.companyWebsite]
     .filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
   const qrInsta = b.instaUrl ? await makeQr(b.instaUrl) : "";
   const qrMaps = b.companyMaps ? await makeQr(b.companyMaps) : "";
   const igHandle = esc(b.companyInstagram.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "@").replace(/\/$/, ""));
   const qrStrip = (qrInsta || qrMaps) ? `<div class="foot-qr">
-      ${qrInsta ? `<div class="fq"><img src="${qrInsta}" alt="Instagram" /><div class="cap"><b>إنستقرام</b> ${igHandle}</div></div>` : ""}
-      ${qrMaps ? `<div class="fq"><img src="${qrMaps}" alt="Location" /><div class="cap"><b>موقع المصنع</b></div></div>` : ""}
+      ${qrInsta ? `<div class="fq"><img src="${qrInsta}" alt="Instagram" /><div class="cap"><b>${D("إنستقرام", "Instagram")}</b> ${igHandle}</div></div>` : ""}
+      ${qrMaps ? `<div class="fq"><img src="${qrMaps}" alt="Location" /><div class="cap"><b>${D("موقع المصنع", "Factory location")}</b></div></div>` : ""}
     </div>` : "";
   return `<div class="foot">
     <div class="row1">${footerLine}</div>
