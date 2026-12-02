@@ -1,13 +1,24 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 export default function GlobalError({
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // This is the root error boundary — it renders its own <html> OUTSIDE the
+  // i18n provider, so it can't use the translation hook. Read the saved locale
+  // directly; default to Arabic until mounted to avoid a hydration mismatch.
+  const [en, setEn] = useState(false);
+  useEffect(() => {
+    try { setEn(localStorage.getItem("locale") === "en"); } catch { /* ignore */ }
+  }, []);
+  const L = (ar: string, enText: string) => (en ? enText : ar);
+
   return (
-    <html dir="rtl" lang="ar">
+    <html dir={en ? "ltr" : "rtl"} lang={en ? "en" : "ar"}>
       <body
         style={{
           margin: 0,
@@ -30,10 +41,10 @@ export default function GlobalError({
               marginBottom: "0.5rem",
             }}
           >
-            حدث خطأ غير متوقع
+            {L("حدث خطأ غير متوقع", "Something went wrong")}
           </h2>
           <p style={{ color: "#666", marginBottom: "1.5rem" }}>
-            عذراً، حدث خطأ في النظام. يرجى إعادة تحميل الصفحة.
+            {L("عذراً، حدث خطأ في النظام. يرجى إعادة تحميل الصفحة.", "Sorry, a system error occurred. Please reload the page.")}
           </p>
           <button
             onClick={reset}
@@ -48,7 +59,7 @@ export default function GlobalError({
               fontSize: "0.875rem",
             }}
           >
-            إعادة المحاولة
+            {L("إعادة المحاولة", "Try again")}
           </button>
         </div>
       </body>
