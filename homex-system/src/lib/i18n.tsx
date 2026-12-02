@@ -1834,6 +1834,24 @@ const translations = {
   qwpMore: { ar: "المزيد", en: "More" },
   qwpReapply: { ar: "إعادة تطبيق القالب", en: "Re-apply template" },
   qwpCreateStages: { ar: "أنشئ مراحل هذا الصنف", en: "Create this item's stages" },
+
+  // ── Owner audit ──
+  oaPassMin: { ar: "كلمة المرور 4 خانات على الأقل", en: "Password must be at least 4 characters" },
+  oaCheckFail: { ar: "تعذّر الفحص", en: "Couldn't run the check" },
+  oaTitle: { ar: "فحص المالك — تدقيق المواقع", en: "Owner check — location audit" },
+  oaSubtitle: { ar: "صفحة خاصة بك وحدك، محميّة بكلمة مرورك الخاصة.", en: "A page for you alone, protected by your own password." },
+  oaPassLabel: { ar: "كلمة المرور الخاصة", en: "Your password" },
+  oaPassPh: { ar: "أدخل كلمة المرور", en: "Enter your password" },
+  oaFirstTime: { ar: "أول مرة: كلمة المرور اللي تدخلها الآن تصير كلمتك الدائمة.", en: "First time: the password you enter now becomes your permanent one." },
+  oaShowReport: { ar: "عرض التقرير", en: "Show report" },
+  oaPassSet: { ar: "✅ تم تعيين كلمة مرورك الخاصة. استخدمها في كل مرة.", en: "✅ Your password has been set. Use it every time." },
+  oaTotalOrders: { ar: "إجمالي الطلبات", en: "Total orders" },
+  oaUnchanged: { ar: "بدون تغيير", en: "Unchanged" },
+  oaNewCustomLoc: { ar: "بموقع خاص جديد", en: "New custom location" },
+  oaOrdersCustomLoc: { ar: "الطلبات ذات الموقع الخاص (المُنشأة/المعدّلة حديثاً)", en: "Orders with a custom location (recently created/edited)" },
+  oaQuoteLoc: { ar: "موقع العرض", en: "Quote location" },
+  oaCustomerLoc: { ar: "موقع العميل", en: "Customer location" },
+  oaClose: { ar: "إغلاق", en: "Close" },
 } as const;
 
 export type TranslationKey = keyof typeof translations;
