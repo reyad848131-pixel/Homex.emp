@@ -6,6 +6,7 @@ import { Loader2, Check, X, GitBranch, Clock, Camera, ClipboardList } from "luci
 import { cn } from "@/lib/utils";
 import { ItemDescBlock } from "@/components/item-desc-block";
 import { RetryImg } from "@/components/retry-img";
+import { useI18n } from "@/lib/i18n";
 
 // Shared production building blocks — the per-item spec sheet (with its
 // interactive manufacturing stages, photos and completion times) plus its photo
@@ -50,6 +51,7 @@ function PhotoSlot({ label, kind, itemId, photo, busy, onUpload, onDelete }: {
   onUpload: (itemId: string, kind: "design" | "result", dataUrl: string) => void;
   onDelete: (photoId: string) => void;
 }) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(false);
   const handle = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,7 +76,7 @@ function PhotoSlot({ label, kind, itemId, photo, busy, onUpload, onDelete }: {
       ) : (
         <button onClick={() => inputRef.current?.click()} disabled={busy || preparing}
           className="w-full h-20 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 grid place-items-center text-gray-400 hover:border-teal-400 disabled:opacity-50">
-          {busy || preparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="flex flex-col items-center text-[10px] font-bold"><Camera className="w-4 h-4 mb-0.5" /> أضف صورة</span>}
+          {busy || preparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="flex flex-col items-center text-[10px] font-bold"><Camera className="w-4 h-4 mb-0.5" /> {t("psAddPhoto")}</span>}
         </button>
       )}
       {/* No `capture` attribute → the native picker offers camera, photo
@@ -110,6 +112,7 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
   onDeletePhoto?: (photoId: string) => void;
   uploadingKey?: string;
 }) {
+  const { t: tr } = useI18n();
   const [editTimes, setEditTimes] = useState(false);
   const current = item.tasks.find((t) => !t.done);
   const allDone = item.tasks.length > 0 && !current;
@@ -121,7 +124,7 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
         <div className="flex items-center gap-2 shrink-0">
           {item.quantity > 1 && <span className="text-[11px] font-mono-en font-bold text-gray-400">×{item.quantity}</span>}
           <Link href={`/item/${item.id}`} className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-600 hover:text-teal-700 border border-teal-200 dark:border-teal-800 rounded-lg px-2 py-1">
-            <ClipboardList className="w-3.5 h-3.5" /> التفاصيل
+            <ClipboardList className="w-3.5 h-3.5" /> {tr("psDetails")}
           </Link>
         </div>
       </div>
@@ -140,9 +143,9 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
       {/* Design + result photos — shown ABOVE the stages, per the foreman's ask */}
       {onUploadPhoto && onDeletePhoto && (
         <div className="flex gap-2 pt-1">
-          <PhotoSlot label="📐 التصميم" kind="design" itemId={item.id} photo={item.photos?.design || null}
+          <PhotoSlot label={`📐 ${tr("psDesign")}`} kind="design" itemId={item.id} photo={item.photos?.design || null}
             busy={uploadingKey === `${item.id}:design`} onUpload={onUploadPhoto} onDelete={onDeletePhoto} />
-          <PhotoSlot label="✅ النتيجة" kind="result" itemId={item.id} photo={item.photos?.result || null}
+          <PhotoSlot label={`✅ ${tr("psResult")}`} kind="result" itemId={item.id} photo={item.photos?.result || null}
             busy={uploadingKey === `${item.id}:result`} onUpload={onUploadPhoto} onDelete={onDeletePhoto} />
         </div>
       )}
@@ -152,7 +155,7 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
       {item.tasks.length > 0 && (
         <div>
           <div className="flex items-center gap-1 mb-1.5 text-[11px] font-bold text-gray-500">
-            <GitBranch className="w-3.5 h-3.5" /> مراحل التصنيع <span className="font-mono-en text-gray-400">{doneTasks.length}/{item.tasks.length}</span>
+            <GitBranch className="w-3.5 h-3.5" /> {tr("psStages")} <span className="font-mono-en text-gray-400">{doneTasks.length}/{item.tasks.length}</span>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5">
             {item.tasks.map((t, i) => (
@@ -163,7 +166,7 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
                 <div className="flex items-center gap-1">
                   <span className="text-[9px] font-mono-en text-gray-400 shrink-0">{i + 1}</span>
                   <span className="text-[11px] font-bold truncate flex-1">{t.stage}</span>
-                  {onRemoveStage && <button onClick={() => onRemoveStage(t.id, t.stage)} className="text-gray-300 hover:text-red-500 shrink-0" title="حذف"><X className="w-3 h-3" /></button>}
+                  {onRemoveStage && <button onClick={() => onRemoveStage(t.id, t.stage)} className="text-gray-300 hover:text-red-500 shrink-0" title={tr("gDelete")}><X className="w-3 h-3" /></button>}
                 </div>
                 <div className="flex items-center gap-1">
                   {onAssign && workers ? (
@@ -174,7 +177,7 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
                     </select>
                   ) : <span className="text-[10px] text-gray-400 flex-1 truncate">{t.workerName || "—"}</span>}
                   {onToggle && (
-                    <button onClick={() => onToggle(t.id, !t.done)} title="تم"
+                    <button onClick={() => onToggle(t.id, !t.done)} title={tr("fcDone")}
                       className={cn("w-6 h-6 rounded grid place-items-center shrink-0", t.done ? "bg-emerald-500 text-white" : "border border-gray-300 dark:border-gray-600 text-gray-400 hover:text-emerald-600")}>
                       <Check className="w-3.5 h-3.5" />
                     </button>
@@ -191,7 +194,7 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
       {onSetTime && doneTasks.length > 0 && (
         <div>
           <button onClick={() => setEditTimes((v) => !v)} className="text-[10px] font-bold text-gray-500 inline-flex items-center gap-1 hover:text-gray-700 dark:hover:text-gray-200">
-            <Clock className="w-3 h-3" /> أوقات الإنجاز {editTimes ? "▴" : "▾"}
+            <Clock className="w-3 h-3" /> {tr("psCompletionTimes")} {editTimes ? "▴" : "▾"}
           </button>
           {editTimes && (
             <div className="mt-1 space-y-1">
@@ -211,11 +214,11 @@ export function SpecSheet({ item, workers, onAdvance, onSetTime, onToggle, onAss
       {/* Explicit finish-and-advance control */}
       {onAdvance && item.tasks.length > 0 && (
         allDone ? (
-          <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1"><Check className="w-3.5 h-3.5" /> مكتمل — كل المراحل تمت</p>
+          <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1"><Check className="w-3.5 h-3.5" /> {tr("psComplete")} — {tr("psAllStagesDone")}</p>
         ) : current ? (
           <button onClick={() => onAdvance(current.id)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-            <Check className="w-3.5 h-3.5" /> أنجز «{current.stage}» وانتقل للتالي
+            <Check className="w-3.5 h-3.5" /> {tr("psFinishPrefix")}{current.stage}{tr("psFinishSuffix")}
           </button>
         ) : null
       )}

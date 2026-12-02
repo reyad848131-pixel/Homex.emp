@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import ProductionConsole from "@/components/foreman-production";
 import { BarcodeScanner } from "@/components/barcode-scanner";
 import AttendanceConsole from "@/components/foreman-attendance";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 type Task = { id: string; stage: string; workerId: string | null; itemDesc: string; quoteId: string; quoteNumber: string; customer: string };
 type WorkerCard = { id: string; name: string; color: string; am: string; pm: string; amNote: string; pmNote: string; onCrew: boolean; open: Task[]; doneToday: Task[] };
@@ -19,6 +20,7 @@ const shiftDay = (d: string, n: number) => { const dt = new Date(d + "T12:00:00"
 
 export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }) {
   const toast = useToast();
+  const { t, dateLocale } = useI18n();
   // Keep the active tab across a trip into an item/project and back.
   type ForemanTab = "production" | "attendance" | "board" | "install" | "reports" | "insights";
   const [tab, setTab] = useState<ForemanTab>(() => {
@@ -50,19 +52,19 @@ export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }
     try {
       const res = await fetch(`/api/foreman?date=${d}`);
       if (res.ok) setData(await res.json());
-      else toast.error("تعذّر تحميل البيانات");
-    } catch { toast.error("تعذّر الاتصال"); }
+      else toast.error(t("fcErrLoadData"));
+    } catch { toast.error(t("gErrConn")); }
     finally { setLoading(false); }
-  }, [toast]);
+  }, [toast, t]);
 
   useEffect(() => { load(date); }, [date, load]);
 
   const post = async (url: string, body: any, method = "POST") => {
     try {
       const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (!res.ok) { const e = await res.json().catch(() => ({})); toast.error(e.error || "فشل الحفظ"); return null; }
+      if (!res.ok) { const e = await res.json().catch(() => ({})); toast.error(e.error || t("wkSaveFailed")); return null; }
       return res.json().catch(() => ({}));
-    } catch { toast.error("تعذّر الاتصال"); return null; }
+    } catch { toast.error(t("gErrConn")); return null; }
   };
 
   const reassign = async (taskId: string, workerId: string) => { await post("/api/item-tasks", { id: taskId, workerId: workerId || null }, "PATCH"); load(date); };
@@ -79,15 +81,15 @@ export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }
   const removeMember = async (job: Install, workerId: string) => { if (!job.crewId) return; await post("/api/foreman/crew", { crewId: job.crewId, remove: workerId }, "PATCH"); load(date); };
 
   const workers = data?.workers || [];
-  const dayLabel = new Date(date + "T12:00:00").toLocaleDateString("ar-OM", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const dayLabel = new Date(date + "T12:00:00").toLocaleDateString(dateLocale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="max-w-5xl mx-auto p-3 sm:p-5 space-y-4">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-lg bg-teal-50 dark:bg-teal-900/20 grid place-items-center text-teal-600 shrink-0"><HardHat className="w-5 h-5" /></div>
-        <h1 className="text-xl font-bold">لوحة الفورمن</h1>
+        <h1 className="text-xl font-bold">{t("fcTitle")}</h1>
         <div className="ms-auto flex items-center gap-2">
-          <Link href="/foreman/live" className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"><Activity className="w-4 h-4" /> تحت التنفيذ</Link>
+          <Link href="/foreman/live" className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"><Activity className="w-4 h-4" /> {t("fcLive")}</Link>
           <BarcodeScanner />
         </div>
       </div>
@@ -101,7 +103,7 @@ export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }
           <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayStr())} className="text-xs text-gray-400 bg-transparent text-center font-mono-en" />
         </div>
         <button onClick={() => setDate(shiftDay(date, 1))} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"><ChevronLeft className="w-5 h-5" /></button>
-        {date !== todayStr() && <button onClick={() => setDate(todayStr())} className="px-3 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold">اليوم</button>}
+        {date !== todayStr() && <button onClick={() => setDate(todayStr())} className="px-3 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold">{t("attToday")}</button>}
       </div>
       )}
 
@@ -109,11 +111,11 @@ export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }
           review only) are shown to owners. */}
       <div className="flex flex-wrap gap-2">
         {(([
-          ["production", "الإنتاج", Factory],
-          ["attendance", "الحضور", ClipboardCheck],
-          ["board", "العمّال", HardHat],
-          ["install", "التركيب", Truck],
-          ...(isOwner ? [["insights", "مؤشرات", Activity], ["reports", "التقارير", BarChart3]] : []),
+          ["production", t("fcTabProduction"), Factory],
+          ["attendance", t("fcTabAttendance"), ClipboardCheck],
+          ["board", t("fcTabBoard"), HardHat],
+          ["install", t("fcTabInstall"), Truck],
+          ...(isOwner ? [["insights", t("fcTabInsights"), Activity], ["reports", t("fcTabReports"), BarChart3]] : []),
         ]) as [ForemanTab, string, typeof Factory][]).map(([k, l, Icon]) => (
           <button key={k} onClick={() => setTab(k)}
             className={cn("flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold border transition-colors",
@@ -126,7 +128,7 @@ export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }
       {tab === "production" && <ProductionConsole isOwner={isOwner} />}
       {tab === "attendance" && <AttendanceConsole />}
 
-      {loading && (tab === "board" || tab === "install") && <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> جارٍ التحميل…</div>}
+      {loading && (tab === "board" || tab === "install") && <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> {t("gLoadingDots")}</div>}
 
       {!loading && tab === "board" && <BoardTab workers={workers} ready={data?.ready || []} onReassign={reassign} onDone={markDone} />}
       {!loading && tab === "install" && <InstallTab installs={data?.installs || []} workers={workers} onRequired={setRequired} onNotes={setNotes} onAdd={addMember} onRemove={removeMember} />}
@@ -137,6 +139,7 @@ export default function ForemanClient({ isOwner = false }: { isOwner?: boolean }
 }
 
 function TaskRow({ task, workers, onReassign, onDone }: { task: Task; workers: WorkerCard[]; onReassign: (id: string, w: string) => void; onDone: (id: string) => void }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2 bg-gray-50 dark:bg-gray-900/40 rounded-lg px-2.5 py-2">
       <div className="min-w-0 flex-1">
@@ -145,23 +148,24 @@ function TaskRow({ task, workers, onReassign, onDone }: { task: Task; workers: W
       </div>
       <select value={task.workerId || ""} onChange={(e) => onReassign(task.id, e.target.value)}
         className="text-[11px] rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-1 py-1 max-w-[90px]">
-        <option value="">— بدون —</option>
+        <option value="">{t("gNoneDash")}</option>
         {workers.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
       </select>
-      <button onClick={() => onDone(task.id)} title="تم" className="w-7 h-7 shrink-0 grid place-items-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"><Check className="w-4 h-4" /></button>
+      <button onClick={() => onDone(task.id)} title={t("fcDone")} className="w-7 h-7 shrink-0 grid place-items-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"><Check className="w-4 h-4" /></button>
     </div>
   );
 }
 
 // Workload level from the number of open tasks: free → busy → heavy → overloaded.
-function loadLevel(n: number): { label: string; bar: string; text: string; pct: number } {
-  if (n === 0) return { label: "متفرّغ", bar: "bg-emerald-500", text: "text-emerald-600", pct: 0 };
-  if (n <= 3) return { label: "مشغول", bar: "bg-teal-500", text: "text-teal-600", pct: (n / 8) * 100 };
-  if (n <= 6) return { label: "حِمل عالٍ", bar: "bg-amber-500", text: "text-amber-600", pct: (n / 8) * 100 };
-  return { label: "محمّل زيادة", bar: "bg-red-500", text: "text-red-600", pct: 100 };
+function loadLevel(n: number): { labelKey: TranslationKey; bar: string; text: string; pct: number } {
+  if (n === 0) return { labelKey: "fcFree", bar: "bg-emerald-500", text: "text-emerald-600", pct: 0 };
+  if (n <= 3) return { labelKey: "fcBusy", bar: "bg-teal-500", text: "text-teal-600", pct: (n / 8) * 100 };
+  if (n <= 6) return { labelKey: "fcHighLoad", bar: "bg-amber-500", text: "text-amber-600", pct: (n / 8) * 100 };
+  return { labelKey: "fcOverloaded", bar: "bg-red-500", text: "text-red-600", pct: 100 };
 }
 
 function BoardTab({ workers, ready, onReassign, onDone }: { workers: WorkerCard[]; ready: Task[]; onReassign: (id: string, w: string) => void; onDone: (id: string) => void }) {
+  const { t } = useI18n();
   const available = workers.filter((w) => !w.onCrew && w.open.length === 0);
   const isAbsent = (w: WorkerCard) => w.am === "absent" && w.pm === "absent";
   const absentWithWork = workers.filter((w) => isAbsent(w) && w.open.length > 0);
@@ -169,10 +173,10 @@ function BoardTab({ workers, ready, onReassign, onDone }: { workers: WorkerCard[
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 font-bold">متفرّغ: {available.length}</span>
-        <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-bold">بالمواقع: {workers.filter((w) => w.onCrew).length}</span>
-        {overloaded.length > 0 && <span className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold">محمّل زيادة: {overloaded.length}</span>}
-        {absentWithWork.length > 0 && <span className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold">غائب وعنده مهام: {absentWithWork.length}</span>}
+        <span className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 font-bold">{t("fcFree")}: {available.length}</span>
+        <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-bold">{t("fcOnSites")}: {workers.filter((w) => w.onCrew).length}</span>
+        {overloaded.length > 0 && <span className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold">{t("fcOverloaded")}: {overloaded.length}</span>}
+        {absentWithWork.length > 0 && <span className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold">{t("fcAbsentWithWork")}: {absentWithWork.length}</span>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -188,9 +192,9 @@ function BoardTab({ workers, ready, onReassign, onDone }: { workers: WorkerCard[
                 <span className="font-bold truncate">{w.name}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                {absent && <span className="text-[10px] font-bold text-red-600">غائب</span>}
-                {partial && <span className="text-[10px] font-bold text-amber-600">غياب جزئي</span>}
-                {w.onCrew && <span className="text-[10px] font-bold text-amber-600">بالموقع 🚚</span>}
+                {absent && <span className="text-[10px] font-bold text-red-600">{t("attAbsent")}</span>}
+                {partial && <span className="text-[10px] font-bold text-amber-600">{t("fcPartialAbsent")}</span>}
+                {w.onCrew && <span className="text-[10px] font-bold text-amber-600">{t("fcOnSiteTruck")}</span>}
               </div>
             </div>
             {/* Workload bar */}
@@ -198,15 +202,15 @@ function BoardTab({ workers, ready, onReassign, onDone }: { workers: WorkerCard[
               <div className="flex-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
                 <div className={cn("h-full rounded-full transition-all", lvl.bar)} style={{ width: `${lvl.pct}%` }} />
               </div>
-              <span className={cn("text-[10px] font-bold shrink-0", lvl.text)}>{lvl.label} · {w.open.length}</span>
+              <span className={cn("text-[10px] font-bold shrink-0", lvl.text)}>{t(lvl.labelKey)} · {w.open.length}</span>
             </div>
-            {absent && w.open.length > 0 && <p className="text-[11px] text-red-600 font-bold">⚠ غائب اليوم — أعد توزيع مهامه</p>}
+            {absent && w.open.length > 0 && <p className="text-[11px] text-red-600 font-bold">{t("fcAbsentReassign")}</p>}
             {w.open.length === 0 ? (
-              <p className="text-[11px] text-emerald-600 font-bold">متفرّغ — لا مهام مفتوحة</p>
+              <p className="text-[11px] text-emerald-600 font-bold">{t("fcFreeNoOpen")}</p>
             ) : (
-              <div className="space-y-1.5">{w.open.map((t) => <TaskRow key={t.id} task={t} workers={workers} onReassign={onReassign} onDone={onDone} />)}</div>
+              <div className="space-y-1.5">{w.open.map((tk) => <TaskRow key={tk.id} task={tk} workers={workers} onReassign={onReassign} onDone={onDone} />)}</div>
             )}
-            {w.doneToday.length > 0 && <p className="text-[10px] text-gray-400">أنجز اليوم: <span className="font-bold text-gray-600 dark:text-gray-300">{w.doneToday.length}</span></p>}
+            {w.doneToday.length > 0 && <p className="text-[10px] text-gray-400">{t("fcDoneToday")}: <span className="font-bold text-gray-600 dark:text-gray-300">{w.doneToday.length}</span></p>}
           </div>
           );
         })}
@@ -214,9 +218,9 @@ function BoardTab({ workers, ready, onReassign, onDone }: { workers: WorkerCard[
 
       {/* Ready pool — unassigned work to hand out */}
       <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 p-3">
-        <p className="text-sm font-bold mb-2">مهام بلا عامل ({ready.length})</p>
-        {ready.length === 0 ? <p className="text-xs text-gray-400">لا يوجد — كل المهام مسندة.</p> : (
-          <div className="space-y-1.5">{ready.map((t) => <TaskRow key={t.id} task={t} workers={workers} onReassign={onReassign} onDone={onDone} />)}</div>
+        <p className="text-sm font-bold mb-2">{t("fcUnassignedTasks")} ({ready.length})</p>
+        {ready.length === 0 ? <p className="text-xs text-gray-400">{t("fcAllAssigned")}</p> : (
+          <div className="space-y-1.5">{ready.map((tk) => <TaskRow key={tk.id} task={tk} workers={workers} onReassign={onReassign} onDone={onDone} />)}</div>
         )}
       </div>
     </div>
@@ -227,14 +231,15 @@ function InstallTab({ installs, workers, onRequired, onNotes, onAdd, onRemove }:
   const outIds = new Set<string>();
   for (const j of installs) for (const m of j.members) outIds.add(m.workerId);
   const inFactory = workers.filter((w) => !(w.am === "absent" && w.pm === "absent") && !outIds.has(w.id));
+  const { t } = useI18n();
 
-  if (installs.length === 0) return <p className="text-sm text-gray-400 p-6 text-center">لا يوجد تركيبات مجدولة لهذا اليوم.</p>;
+  if (installs.length === 0) return <p className="text-sm text-gray-400 p-6 text-center">{t("fcNoInstalls")}</p>;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 text-xs">
-        <span className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-300 font-bold">تركيبات اليوم: {installs.length}</span>
-        <span className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold">باقي بالمصنع: {inFactory.length}</span>
+        <span className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-300 font-bold">{t("fcTodayInstalls")}: {installs.length}</span>
+        <span className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold">{t("fcRemainFactory")}: {inFactory.length}</span>
       </div>
 
       {installs.map((j) => {
@@ -248,7 +253,7 @@ function InstallTab({ installs, workers, onRequired, onNotes, onAdd, onRemove }:
                 {j.location && <p className="text-[11px] text-gray-500 truncate">📍 {j.location}</p>}
               </div>
               <div className="text-center shrink-0">
-                <p className="text-[10px] text-gray-400">المطلوب</p>
+                <p className="text-[10px] text-gray-400">{t("fcRequired")}</p>
                 <input type="number" min={0} value={j.requiredCount}
                   onChange={(e) => onRequired(j, Math.max(0, parseInt(e.target.value) || 0))}
                   className="w-14 text-center font-mono-en font-black rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 py-1" />
@@ -257,7 +262,7 @@ function InstallTab({ installs, workers, onRequired, onNotes, onAdd, onRemove }:
 
             {short && (
               <div className="flex items-center gap-2 text-xs font-bold text-red-600 bg-red-100 dark:bg-red-900/30 rounded-lg px-3 py-2">
-                <AlertTriangle className="w-4 h-4" /> ناقص {j.requiredCount - j.members.length}: الموقع يحتاج {j.requiredCount} واخترت {j.members.length}
+                <AlertTriangle className="w-4 h-4" /> {t("fcShortBy")} {j.requiredCount - j.members.length}: {t("fcSiteNeeds")} {j.requiredCount} {t("fcYouPicked")} {j.members.length}
               </div>
             )}
 
@@ -270,13 +275,13 @@ function InstallTab({ installs, workers, onRequired, onNotes, onAdd, onRemove }:
               ))}
               <select value="" onChange={(e) => { if (e.target.value) onAdd(j, e.target.value); }}
                 className="text-xs rounded-full border border-dashed border-gray-300 dark:border-gray-600 bg-transparent px-2 py-1">
-                <option value="">+ أضف عامل</option>
+                <option value="">{`+ ${t("fcAddWorkerOpt")}`}</option>
                 {workers.filter((w) => !(w.am === "absent" && w.pm === "absent") && !j.members.some((m) => m.workerId === w.id)).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
               </select>
             </div>
 
             <input defaultValue={j.notes} onBlur={(e) => { if (e.target.value !== j.notes) onNotes(j, e.target.value); }}
-              placeholder="ملاحظات الموقع (اختياري)" className="field text-xs" />
+              placeholder={t("fcSiteNotesPh")} className="field text-xs" />
           </div>
         );
       })}
@@ -284,10 +289,10 @@ function InstallTab({ installs, workers, onRequired, onNotes, onAdd, onRemove }:
   );
 }
 
-function fmtMs(ms: number): string {
+function fmtMs(ms: number, locale: string): string {
   const h = ms / 3600000;
-  if (h < 24) return `${h.toFixed(h < 10 ? 1 : 0)} س`;
-  return `${(h / 24).toFixed(1)} يوم`;
+  if (h < 24) return `${h.toFixed(h < 10 ? 1 : 0)} ${locale === "en" ? "h" : "س"}`;
+  return `${(h / 24).toFixed(1)} ${locale === "en" ? "d" : "يوم"}`;
 }
 function fmtDay(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" }) : "—";
@@ -300,13 +305,14 @@ type Insights = {
 };
 
 function InsightsTab() {
+  const { t, locale } = useI18n();
   const [data, setData] = useState<Insights | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     fetch("/api/foreman/insights").then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {}).finally(() => setLoading(false));
   }, []);
-  if (loading) return <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> جارٍ التحليل…</div>;
-  if (!data) return <p className="text-sm text-red-500 p-6">تعذّر التحميل</p>;
+  if (loading) return <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> {t("fcAnalyzing")}</div>;
+  if (!data) return <p className="text-sm text-red-500 p-6">{t("gErrLoad")}</p>;
 
   const atRisk = data.orders.filter((o) => o.atRisk);
   const safe = data.orders.filter((o) => !o.atRisk);
@@ -316,19 +322,19 @@ function InsightsTab() {
       {/* At-risk orders (#3) */}
       <div>
         <h2 className="text-sm font-bold text-gray-500 mb-2 flex items-center gap-1.5">
-          <AlertTriangle className={cn("w-4 h-4", atRisk.length ? "text-red-500" : "text-gray-400")} /> طلبات معرّضة للتأخير ({atRisk.length})
+          <AlertTriangle className={cn("w-4 h-4", atRisk.length ? "text-red-500" : "text-gray-400")} /> {t("fcAtRiskOrders")} ({atRisk.length})
         </h2>
         {atRisk.length === 0 ? (
-          <p className="text-xs text-emerald-600 font-bold bg-emerald-50 dark:bg-emerald-900/20 rounded-lg p-3">كل الطلبات ضمن الوقت المتوقّع 👍</p>
+          <p className="text-xs text-emerald-600 font-bold bg-emerald-50 dark:bg-emerald-900/20 rounded-lg p-3">{t("fcAllOnTime")}</p>
         ) : (
           <div className="space-y-2">
             {atRisk.map((o) => (
               <Link key={o.quoteId} href={`/project/${o.quoteId}`} className="flex items-center gap-2 flex-wrap rounded-xl border border-red-300 dark:border-red-700 bg-red-50/60 dark:bg-red-900/15 p-3">
                 <span className="font-mono-en font-bold text-sm">{o.quoteNumber}</span>
                 <span className="text-sm font-semibold">{o.customer}</span>
-                <span className="ms-auto text-xs text-gray-500">التسليم: <b className="font-mono-en">{fmtDay(o.deliveryDate)}</b></span>
-                <span className="text-xs text-gray-500">متوقّع يجهز: <b className="font-mono-en text-red-600">{fmtDay(o.projectedReady)}</b></span>
-                {o.slackDays != null && <span className="text-[11px] font-bold text-red-600 bg-red-100 dark:bg-red-900/30 rounded-full px-2 py-0.5">متأخّر {Math.abs(o.slackDays)} يوم</span>}
+                <span className="ms-auto text-xs text-gray-500">{t("fcDelivery")}: <b className="font-mono-en">{fmtDay(o.deliveryDate)}</b></span>
+                <span className="text-xs text-gray-500">{t("fcProjReady")}: <b className="font-mono-en text-red-600">{fmtDay(o.projectedReady)}</b></span>
+                {o.slackDays != null && <span className="text-[11px] font-bold text-red-600 bg-red-100 dark:bg-red-900/30 rounded-full px-2 py-0.5">{t("fcLateBy")} {Math.abs(o.slackDays)} {t("dayOne")}</span>}
               </Link>
             ))}
           </div>
@@ -338,15 +344,15 @@ function InsightsTab() {
       {/* Projected ready for the rest (#5) */}
       {safe.length > 0 && (
         <div>
-          <h2 className="text-sm font-bold text-gray-500 mb-2 flex items-center gap-1.5"><Clock className="w-4 h-4" /> التواريخ المتوقّعة للجهوزية</h2>
+          <h2 className="text-sm font-bold text-gray-500 mb-2 flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t("fcProjDates")}</h2>
           <div className="space-y-1.5">
             {safe.slice(0, 20).map((o) => (
               <Link key={o.quoteId} href={`/project/${o.quoteId}`} className="flex items-center gap-2 flex-wrap rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm">
                 <span className="font-mono-en font-bold">{o.quoteNumber}</span>
                 <span className="font-semibold text-gray-600 dark:text-gray-300">{o.customer}</span>
-                <span className="ms-auto text-xs text-gray-400">التسليم <b className="font-mono-en">{fmtDay(o.deliveryDate)}</b></span>
-                <span className="text-xs text-emerald-600">يجهز ≈ <b className="font-mono-en">{fmtDay(o.projectedReady)}</b></span>
-                {o.slackDays != null && <span className="text-[10px] text-gray-400">(فائض {o.slackDays} يوم)</span>}
+                <span className="ms-auto text-xs text-gray-400">{t("fcDelivery")} <b className="font-mono-en">{fmtDay(o.deliveryDate)}</b></span>
+                <span className="text-xs text-emerald-600">{t("fcReadyApprox")} <b className="font-mono-en">{fmtDay(o.projectedReady)}</b></span>
+                {o.slackDays != null && <span className="text-[10px] text-gray-400">({t("fcSurplus")} {o.slackDays} {t("dayOne")})</span>}
               </Link>
             ))}
           </div>
@@ -355,15 +361,15 @@ function InsightsTab() {
 
       {/* Stage averages (#2) */}
       <div>
-        <h2 className="text-sm font-bold text-gray-500 mb-2 flex items-center gap-1.5"><Activity className="w-4 h-4" /> متوسّط زمن كل مرحلة</h2>
+        <h2 className="text-sm font-bold text-gray-500 mb-2 flex items-center gap-1.5"><Activity className="w-4 h-4" /> {t("fcStageAvg")}</h2>
         {data.stageAverages.length === 0 ? (
-          <p className="text-xs text-gray-400">لا بيانات كافية بعد — تتراكم مع إنجاز المراحل.</p>
+          <p className="text-xs text-gray-400">{t("fcNotEnoughData")}</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {data.stageAverages.map((s) => (
               <div key={s.stage} className="flex items-center justify-between rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-3 py-2">
                 <span className="text-sm font-bold">{s.stage}</span>
-                <span className="text-sm font-mono-en font-bold text-teal-600">{fmtMs(s.avgMs)}</span>
+                <span className="text-sm font-mono-en font-bold text-teal-600">{fmtMs(s.avgMs, locale)}</span>
                 <span className="text-[10px] text-gray-400">({s.count})</span>
               </div>
             ))}
@@ -375,6 +381,7 @@ function InsightsTab() {
 }
 
 function ReportsTab() {
+  const { t, locale } = useI18n();
   const firstOfMonth = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
   const [from, setFrom] = useState(firstOfMonth());
   const [to, setTo] = useState(todayStr());
@@ -408,19 +415,21 @@ function ReportsTab() {
     const esc = (s: string) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] || c));
     const workerRows = (rows || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${r.tasksDone}</td><td>${r.installs}</td><td>${r.daysPresent}</td><td>${r.daysAbsent}</td><td>${r.amAbsent ?? 0}</td><td>${r.pmAbsent ?? 0}</td><td>${r.daysPresent > 0 ? (r.tasksDone / r.daysPresent).toFixed(1) : "—"}</td></tr>`).join("");
     const stageRows = byStage.map((s) => `<tr><td>${esc(s.stage)}</td><td>${s.count}</td></tr>`).join("");
-    const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير الفورمن ${from} — ${to}</title>
+    const dir = locale === "en" ? "ltr" : "rtl";
+    const align = locale === "en" ? "left" : "right";
+    const html = `<!doctype html><html dir="${dir}" lang="${locale}"><head><meta charset="utf-8"><title>${t("fcReportTitle")} ${from} — ${to}</title>
       <style>body{font-family:'Segoe UI',Tahoma,sans-serif;padding:24px;color:#1a1a1a}h1{font-size:18px}h2{font-size:14px;margin-top:22px}
       table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:center;font-size:12px}
-      th{background:#f3f3f3}td:first-child,th:first-child{text-align:right}</style></head>
-      <body><h1>تقرير الفورمن</h1><p>الفترة: ${from} ← ${to}</p>
-      <h2>أداء العمّال</h2><table><thead><tr><th>العامل</th><th>مهام منجزة</th><th>تركيبات</th><th>أيام حضور</th><th>أيام غياب</th><th>غياب صباحي</th><th>غياب مسائي</th><th>معدّل/يوم</th></tr></thead><tbody>${workerRows || '<tr><td colspan="8">لا بيانات</td></tr>'}</tbody></table>
-      <h2>حسب القسم / المرحلة</h2><table><thead><tr><th>القسم / المرحلة</th><th>قطع منجزة</th></tr></thead><tbody>${stageRows || '<tr><td colspan="2">لا بيانات</td></tr>'}</tbody></table>
+      th{background:#f3f3f3}td:first-child,th:first-child{text-align:${align}}</style></head>
+      <body><h1>${t("fcReportTitle")}</h1><p>${t("fcPeriod")}: ${from} ← ${to}</p>
+      <h2>${t("fcWorkerPerf")}</h2><table><thead><tr><th>${t("attColWorker")}</th><th>${t("fcColTasksDone")}</th><th>${t("fcColInstalls")}</th><th>${t("fcColDaysPresent")}</th><th>${t("fcColDaysAbsent")}</th><th>${t("fcColAmAbsent")}</th><th>${t("fcColPmAbsent")}</th><th>${t("fcColRatePerDay")}</th></tr></thead><tbody>${workerRows || `<tr><td colspan="8">${t("gNoData")}</td></tr>`}</tbody></table>
+      <h2>${t("fcBySection")}</h2><table><thead><tr><th>${t("fcColSectionStage")}</th><th>${t("fcColPiecesDone")}</th></tr></thead><tbody>${stageRows || `<tr><td colspan="2">${t("gNoData")}</td></tr>`}</tbody></table>
       <script>window.onload=function(){window.print();}</script></body></html>`;
     const w = window.open("", "_blank");
     if (w) { w.document.write(html); w.document.close(); }
   };
 
-  const presets: [string, string][] = [["day", "اليوم"], ["week", "الأسبوع"], ["month", "الشهر"], ["year", "السنة"]];
+  const presets: [string, string][] = [["day", t("fcPresetDay")], ["week", t("fcPresetWeek")], ["month", t("fcPresetMonth")], ["year", t("fcPresetYear")]];
 
   return (
     <div className="space-y-4">
@@ -435,8 +444,8 @@ function ReportsTab() {
       </div>
 
       <div className="flex flex-wrap items-end gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3">
-        <label className="text-xs font-semibold text-gray-500">من<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPreset(""); }} className="field font-mono-en mt-1" /></label>
-        <label className="text-xs font-semibold text-gray-500">إلى<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPreset(""); }} className="field font-mono-en mt-1" /></label>
+        <label className="text-xs font-semibold text-gray-500">{t("fcFrom")}<input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPreset(""); }} className="field font-mono-en mt-1" /></label>
+        <label className="text-xs font-semibold text-gray-500">{t("fcTo")}<input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPreset(""); }} className="field font-mono-en mt-1" /></label>
         <a href={`/api/foreman/reports?from=${from}&to=${to}&format=xlsx`} target="_blank" rel="noopener noreferrer"
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">
           <FileSpreadsheet className="w-4 h-4" /> Excel
@@ -449,18 +458,18 @@ function ReportsTab() {
       {loading ? <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> …</div> : (
         <>
           <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-            <p className="text-xs font-bold text-gray-500 px-3 pt-2">أداء العمّال</p>
+            <p className="text-xs font-bold text-gray-500 px-3 pt-2">{t("fcWorkerPerf")}</p>
             <table className="w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800 text-gray-500">
                 <tr>
-                  <th className="text-start px-3 py-2 font-bold">العامل</th>
-                  <th className="px-3 py-2 font-bold">مهام منجزة</th>
-                  <th className="px-3 py-2 font-bold">تركيبات</th>
-                  <th className="px-3 py-2 font-bold">أيام حضور</th>
-                  <th className="px-3 py-2 font-bold">أيام غياب</th>
-                  <th className="px-3 py-2 font-bold">غياب صباحي</th>
-                  <th className="px-3 py-2 font-bold">غياب مسائي</th>
-                  <th className="px-3 py-2 font-bold">معدّل/يوم</th>
+                  <th className="text-start px-3 py-2 font-bold">{t("attColWorker")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColTasksDone")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColInstalls")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColDaysPresent")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColDaysAbsent")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColAmAbsent")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColPmAbsent")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColRatePerDay")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -476,19 +485,19 @@ function ReportsTab() {
                     <td className="px-3 py-2 text-center font-mono-en font-bold">{r.daysPresent > 0 ? (r.tasksDone / r.daysPresent).toFixed(1) : "—"}</td>
                   </tr>
                 ))}
-                {rows && rows.length === 0 && <tr><td colSpan={8} className="text-center text-gray-400 py-6">لا بيانات في هذه الفترة</td></tr>}
+                {rows && rows.length === 0 && <tr><td colSpan={8} className="text-center text-gray-400 py-6">{t("fcNoDataPeriod")}</td></tr>}
               </tbody>
             </table>
           </div>
 
           {/* Per-section / per-stage productivity */}
           <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-            <p className="text-xs font-bold text-gray-500 px-3 pt-2">حسب القسم / المرحلة</p>
+            <p className="text-xs font-bold text-gray-500 px-3 pt-2">{t("fcBySection")}</p>
             <table className="w-full text-sm">
               <thead className="bg-gray-50 dark:bg-gray-800 text-gray-500">
                 <tr>
-                  <th className="text-start px-3 py-2 font-bold">القسم / المرحلة</th>
-                  <th className="px-3 py-2 font-bold">قطع منجزة</th>
+                  <th className="text-start px-3 py-2 font-bold">{t("fcColSectionStage")}</th>
+                  <th className="px-3 py-2 font-bold">{t("fcColPiecesDone")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -498,7 +507,7 @@ function ReportsTab() {
                     <td className="px-3 py-2 text-center font-mono-en">{s.count}</td>
                   </tr>
                 ))}
-                {byStage.length === 0 && <tr><td colSpan={2} className="text-center text-gray-400 py-6">لا بيانات في هذه الفترة</td></tr>}
+                {byStage.length === 0 && <tr><td colSpan={2} className="text-center text-gray-400 py-6">{t("fcNoDataPeriod")}</td></tr>}
               </tbody>
             </table>
           </div>
