@@ -5,22 +5,24 @@ import { Loader2, Save, Lock, Pencil, CheckCheck, FileSpreadsheet, FileText, Cal
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/toast";
 import { DateDrillNav } from "@/components/date-drill-nav";
+import { useI18n, useTranslatedMonths } from "@/lib/i18n";
 
 type Rec = { workerId: string; name: string; color: string; status: string; reason: string; note: string; recorded: boolean };
 type Session = { date: string; period: string; workers: Rec[]; takenAt: string | null; takenByName: string; locked: boolean };
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
-const STATUSES: [string, string][] = [["present", "حاضر"], ["onsite", "بالموقع"], ["absent", "غائب"]];
-const REASONS: [string, string][] = [["vacation", "إجازة"], ["sick", "مرضي"], ["unexcused", "بدون عذر"], ["duty", "مأمورية"]];
+const STATUS_KEYS = ["present", "onsite", "absent"] as const;
+const REASON_KEYS = ["vacation", "sick", "unexcused", "duty"] as const;
 const fmtTime = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0"); return `${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 export default function AttendanceConsole() {
+  const { t } = useI18n();
   const [view, setView] = useState<"daily" | "monthly">("daily");
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
-        {([["daily", "التحضير اليومي"], ["monthly", "التقرير الشهري"]] as const).map(([k, l]) => (
+        {([["daily", t("attDaily")], ["monthly", t("attMonthly")]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setView(k)}
             className={cn("flex-1 py-2 rounded-lg text-sm font-bold border transition-colors",
               view === k ? "bg-gray-900 text-white border-gray-900 dark:bg-gray-600 dark:border-gray-600" : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300")}>
@@ -35,6 +37,9 @@ export default function AttendanceConsole() {
 
 function DailyAttendance() {
   const toast = useToast();
+  const { t } = useI18n();
+  const statusLabel = (k: string) => k === "present" ? t("attPresent") : k === "onsite" ? t("attOnsite") : t("attAbsent");
+  const reasonLabel = (k: string) => k === "vacation" ? t("attRsnVacation") : k === "sick" ? t("attRsnSick") : k === "unexcused" ? t("attRsnUnexcused") : t("attRsnDuty");
   const [date, setDate] = useState(todayStr());
   const [period, setPeriod] = useState<"morning" | "evening">(new Date().getHours() < 14 ? "morning" : "evening");
   const [session, setSession] = useState<Session | null>(null);
@@ -65,8 +70,8 @@ function DailyAttendance() {
         setEdits(map);
         setEditing(!s.locked); // editable by default when not yet saved
         setEditNote("");
-      } else toast.error("تعذّر التحميل");
-    } catch { toast.error("تعذّر الاتصال"); }
+      } else toast.error(t("gErrLoad"));
+    } catch { toast.error(t("gErrConn")); }
     finally { setLoading(false); }
   }, [toast]);
 
@@ -91,7 +96,7 @@ function DailyAttendance() {
   }, [edits, session]);
 
   const save = async () => {
-    if (isPast && !editNote.trim()) { toast.error("اكتب سبب التعديل أولاً"); return; }
+    if (isPast && !editNote.trim()) { toast.error(t("attWriteReasonFirst")); return; }
     setSaving(true);
     try {
       const records = (session?.workers || []).map((w) => ({ workerId: w.workerId, status: edits[w.workerId]?.status || "present", reason: edits[w.workerId]?.reason || "", note: edits[w.workerId]?.note || "" }));
@@ -100,9 +105,9 @@ function DailyAttendance() {
         body: JSON.stringify({ date, period, records, editNote: editNote.trim() }),
       });
       const d = await res.json().catch(() => ({}));
-      if (res.ok) { toast.success("تم حفظ التحضير ✅"); load(date, period); }
-      else toast.error(d.error || "فشل الحفظ");
-    } catch { toast.error("تعذّر الاتصال"); }
+      if (res.ok) { toast.success(t("attSaved")); load(date, period); }
+      else toast.error(d.error || t("wkSaveFailed"));
+    } catch { toast.error(t("gErrConn")); }
     finally { setSaving(false); }
   };
 
@@ -116,12 +121,12 @@ function DailyAttendance() {
       <div className="flex items-center justify-center gap-2 -mt-2">
         <CalendarDays className="w-4 h-4 text-gray-400" />
         <span className="text-sm font-bold">{dayLabel}</span>
-        {date !== todayStr() && <button onClick={() => setDate(todayStr())} className="px-2 py-0.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-bold">اليوم</button>}
+        {date !== todayStr() && <button onClick={() => setDate(todayStr())} className="px-2 py-0.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-bold">{t("attToday")}</button>}
       </div>
 
       {/* Shift toggle */}
       <div className="flex gap-2">
-        {([["morning", "تحضير الصباح"], ["evening", "تحضير المساء"]] as const).map(([k, l]) => (
+        {([["morning", t("attMorning")], ["evening", t("attEvening")]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setPeriod(k)}
             className={cn("flex-1 py-2.5 rounded-lg text-sm font-bold border transition-colors", period === k ? "bg-teal-600 text-white border-teal-600" : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300")}>
             {l}
@@ -129,15 +134,15 @@ function DailyAttendance() {
         ))}
       </div>
 
-      {loading ? <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> جارٍ التحميل…</div> : (
+      {loading ? <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> {t("gLoadingDots")}</div> : (
         <>
           {/* Live counters + lock stamp */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 font-bold">حاضر: {counts.present}</span>
-            <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-bold">بالموقع: {counts.onsite}</span>
-            <span className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold">غائب: {counts.absent}</span>
+            <span className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 font-bold">{t("attPresent")}: {counts.present}</span>
+            <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 font-bold">{t("attOnsite")}: {counts.onsite}</span>
+            <span className="px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 font-bold">{t("attAbsent")}: {counts.absent}</span>
             {session?.locked && session.takenAt && (
-              <span className="ms-auto inline-flex items-center gap-1 text-[11px] text-gray-400"><Lock className="w-3 h-3" /> آخر تحضير: {fmtTime(session.takenAt)}{session.takenByName ? ` · ${session.takenByName}` : ""}</span>
+              <span className="ms-auto inline-flex items-center gap-1 text-[11px] text-gray-400"><Lock className="w-3 h-3" /> {t("attLastTaken")}: {fmtTime(session.takenAt)}{session.takenByName ? ` · ${session.takenByName}` : ""}</span>
             )}
           </div>
 
@@ -145,11 +150,11 @@ function DailyAttendance() {
           {session?.locked && !editing && (
             <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2 text-sm">
               <Lock className="w-4 h-4 text-gray-400" />
-              <span className="font-bold text-gray-600 dark:text-gray-300">هذه الفترة محضّرة ومقفلة.</span>
+              <span className="font-bold text-gray-600 dark:text-gray-300">{t("attLockedMsg")}</span>
               {canEditPast ? (
-                <button onClick={() => setEditing(true)} className="ms-auto inline-flex items-center gap-1 text-teal-600 font-bold"><Pencil className="w-3.5 h-3.5" /> تعديل</button>
+                <button onClick={() => setEditing(true)} className="ms-auto inline-flex items-center gap-1 text-teal-600 font-bold"><Pencil className="w-3.5 h-3.5" /> {t("edit")}</button>
               ) : (
-                <span className="ms-auto text-[11px] text-gray-400">التعديل لرياض/سالم فقط</span>
+                <span className="ms-auto text-[11px] text-gray-400">{t("attEditOwnersOnly")}</span>
               )}
             </div>
           )}
@@ -157,14 +162,14 @@ function DailyAttendance() {
           {/* Past-edit reason (owners) */}
           {editing && isPast && (
             <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
-              <label className="text-xs font-bold text-amber-700 dark:text-amber-300">سبب تعديل يوم سابق (إلزامي)</label>
-              <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="مثال: تصحيح غياب — كان بمأمورية" className="field mt-1 w-full" />
+              <label className="text-xs font-bold text-amber-700 dark:text-amber-300">{t("attPastReasonLabel")}</label>
+              <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder={t("attPastReasonPh")} className="field mt-1 w-full" />
             </div>
           )}
 
           {editing && (
             <button onClick={allPresent} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-              <CheckCheck className="w-4 h-4" /> تعيين الكل حاضر
+              <CheckCheck className="w-4 h-4" /> {t("attSetAllPresent")}
             </button>
           )}
 
@@ -180,38 +185,38 @@ function DailyAttendance() {
                       <span className="font-bold truncate">{w.name}</span>
                     </div>
                     <div className="flex gap-1 shrink-0">
-                      {STATUSES.map(([k, l]) => (
+                      {STATUS_KEYS.map((k) => (
                         <button key={k} disabled={!editing} onClick={() => setStatus(w.workerId, k)}
                           className={cn("px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors disabled:opacity-60",
                             e.status === k
                               ? k === "absent" ? "bg-red-600 text-white border-red-600" : k === "onsite" ? "bg-amber-500 text-white border-amber-500" : "bg-emerald-600 text-white border-emerald-600"
                               : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-500")}>
-                          {l}
+                          {statusLabel(k)}
                         </button>
                       ))}
                     </div>
                   </div>
                   {e.status === "absent" && (
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {REASONS.map(([k, l]) => (
+                      {REASON_KEYS.map((k) => (
                         <button key={k} disabled={!editing} onClick={() => setReason(w.workerId, k)}
                           className={cn("px-2.5 py-1 rounded-full text-[11px] font-bold border disabled:opacity-60", e.reason === k ? "bg-gray-900 text-white border-gray-900 dark:bg-gray-600 dark:border-gray-600" : "border-gray-200 dark:border-gray-600 text-gray-500")}>
-                          {l}
+                          {reasonLabel(k)}
                         </button>
                       ))}
-                      <input disabled={!editing} value={e.note} onChange={(ev) => setNote(w.workerId, ev.target.value)} placeholder="ملاحظة (اختياري)" className="field h-8 text-xs flex-1 min-w-[120px] disabled:opacity-60" />
+                      <input disabled={!editing} value={e.note} onChange={(ev) => setNote(w.workerId, ev.target.value)} placeholder={t("attNotePh")} className="field h-8 text-xs flex-1 min-w-[120px] disabled:opacity-60" />
                     </div>
                   )}
                 </div>
               );
             })}
-            {(session?.workers || []).length === 0 && <p className="text-sm text-gray-400 text-center p-6">لا يوجد عمّال نشطون.</p>}
+            {(session?.workers || []).length === 0 && <p className="text-sm text-gray-400 text-center p-6">{t("attNoActive")}</p>}
           </div>
 
           {/* Save */}
           {editing && (
             <button onClick={save} disabled={saving} className="btn-primary w-full flex items-center justify-center gap-2">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} حفظ التحضير
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {t("attSave")}
             </button>
           )}
         </>
@@ -221,6 +226,8 @@ function DailyAttendance() {
 }
 
 function MonthlyReport() {
+  const { t, locale } = useI18n();
+  const monthNames = useTranslatedMonths();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -236,7 +243,7 @@ function MonthlyReport() {
   }, [year, month]);
   useEffect(() => { load(); }, [load]);
 
-  const codeCell = (s?: string) => s === "present" ? "ح" : s === "onsite" ? "م" : s === "absent" ? "غ" : "–";
+  const codeCell = (s?: string) => s === "present" ? t("attCodePresent") : s === "onsite" ? t("attCodeOnsite") : s === "absent" ? t("attCodeAbsent") : "–";
   const codeColor = (s?: string) => s === "absent" ? "text-red-500" : s === "onsite" ? "text-amber-600" : s === "present" ? "text-emerald-600" : "text-gray-300";
 
   const printPdf = () => {
@@ -250,19 +257,21 @@ function MonthlyReport() {
       }).join("");
       return `<tr><td class="n">${esc(r.name)}</td><td>${r.present}</td><td>${r.absent}</td><td>${r.pct == null ? "" : r.pct + "%"}</td>${cells}</tr>`;
     }).join("");
-    const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف الحضور ${year}-${month}</title>
+    const dir = locale === "en" ? "ltr" : "rtl";
+    const align = locale === "en" ? "left" : "right";
+    const html = `<!doctype html><html dir="${dir}" lang="${locale}"><head><meta charset="utf-8"><title>${t("attSheetTitle")} ${year}-${month}</title>
       <style>body{font-family:'Segoe UI',Tahoma,sans-serif;padding:16px;color:#1a1a1a}h1{font-size:16px}
       table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center;font-size:10px}
-      th{background:#f3f3f3}td.n,th.n{text-align:right;white-space:nowrap}</style></head>
-      <body><h1>كشف الحضور الشهري — ${month}/${year}</h1>
-      <p style="font-size:11px;color:#666">ح=حاضر · م=بالموقع · غ=غائب (صباح/مساء)</p>
-      <table><thead><tr><th class="n">العامل</th><th>حضور</th><th>غياب</th><th>نسبة</th>${head}</tr></thead><tbody>${body}</tbody></table>
+      th{background:#f3f3f3}td.n,th.n{text-align:${align};white-space:nowrap}</style></head>
+      <body><h1>${t("attMonthlySheet")} — ${month}/${year}</h1>
+      <p style="font-size:11px;color:#666">${t("attLegend")}</p>
+      <table><thead><tr><th class="n">${t("attColWorker")}</th><th>${t("attColAttend")}</th><th>${t("attColAbsent")}</th><th>${t("attColRate")}</th>${head}</tr></thead><tbody>${body}</tbody></table>
       <script>window.onload=function(){window.print();}</script></body></html>`;
     const w = window.open("", "_blank");
     if (w) { w.document.write(html); w.document.close(); }
   };
 
-  const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const months = monthNames;
 
   return (
     <div className="space-y-3">
@@ -279,17 +288,17 @@ function MonthlyReport() {
         <button onClick={printPdf} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-xs font-bold"><FileText className="w-4 h-4" /> PDF</button>
       </div>
 
-      <p className="text-[11px] text-gray-400">ح=حاضر · م=بالموقع · غ=غائب (صباح/مساء)</p>
+      <p className="text-[11px] text-gray-400">{t("attLegend")}</p>
 
       {loading ? <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="w-5 h-5 animate-spin" /> …</div> : (
         <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
           <table className="text-xs">
             <thead className="bg-gray-50 dark:bg-gray-800 text-gray-500">
               <tr>
-                <th className="text-start px-2 py-2 font-bold sticky start-0 bg-gray-50 dark:bg-gray-800">العامل</th>
-                <th className="px-2 py-2 font-bold">حضور</th>
-                <th className="px-2 py-2 font-bold">غياب</th>
-                <th className="px-2 py-2 font-bold">نسبة</th>
+                <th className="text-start px-2 py-2 font-bold sticky start-0 bg-gray-50 dark:bg-gray-800">{t("attColWorker")}</th>
+                <th className="px-2 py-2 font-bold">{t("attColAttend")}</th>
+                <th className="px-2 py-2 font-bold">{t("attColAbsent")}</th>
+                <th className="px-2 py-2 font-bold">{t("attColRate")}</th>
                 {data && Array.from({ length: data.daysInMonth }, (_, i) => <th key={i} className="px-1.5 py-2 font-mono-en font-bold">{i + 1}</th>)}
               </tr>
             </thead>
@@ -308,7 +317,7 @@ function MonthlyReport() {
                   })}
                 </tr>
               ))}
-              {data && data.rows.length === 0 && <tr><td colSpan={4 + data.daysInMonth} className="text-center text-gray-400 py-6">لا بيانات</td></tr>}
+              {data && data.rows.length === 0 && <tr><td colSpan={4 + data.daysInMonth} className="text-center text-gray-400 py-6">{t("gNoData")}</td></tr>}
             </tbody>
           </table>
         </div>
