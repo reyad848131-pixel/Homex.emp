@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { Wallet, Plus, Trash2, Loader2 } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { Wallet, Plus, Trash2, Loader2, ChevronRight, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { useToast } from "@/components/toast";
@@ -41,6 +41,22 @@ export default function ExpensesPage() {
   const toast = useToast();
   const [rows, setRows] = useState<Expense[] | null>(null);
   const [period, setPeriod] = useState("month");
+  // Reference date for the month/week navigator (defaults to the current period).
+  const [cursor, setCursor] = useState(() => new Date());
+  // Explicit [from, to) range for the picked month/week (year/all use the preset).
+  const range = useMemo(() => {
+    const c = cursor;
+    if (period === "month") {
+      return { from: new Date(c.getFullYear(), c.getMonth(), 1), to: new Date(c.getFullYear(), c.getMonth() + 1, 1) };
+    }
+    if (period === "week") {
+      const sinceSat = (c.getDay() + 1) % 7; // Oman week starts Saturday
+      const from = new Date(c.getFullYear(), c.getMonth(), c.getDate() - sinceSat);
+      const to = new Date(from); to.setDate(from.getDate() + 7);
+      return { from, to };
+    }
+    return null;
+  }, [period, cursor]);
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<string>("materials");
   const [note, setNote] = useState("");
@@ -50,11 +66,14 @@ export default function ExpensesPage() {
 
   const load = useCallback(() => {
     setRows(null);
-    fetch(`/api/expenses?period=${period}`)
+    const url = range
+      ? `/api/expenses?from=${range.from.toISOString()}&to=${range.to.toISOString()}`
+      : `/api/expenses?period=${period}`;
+    fetch(url)
       .then((r) => (r.ok ? r.json() : []))
       .then(setRows)
       .catch(() => setRows([]));
-  }, [period]);
+  }, [period, range]);
   useEffect(() => { load(); }, [load]);
 
   const total = (rows || []).reduce((s, e) => s + e.amount, 0);
@@ -133,7 +152,7 @@ export default function ExpensesPage() {
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="flex gap-1 bg-gray-100 dark:bg-gray-700 rounded p-0.5">
           {([["week", "weekPeriod"], ["month", "monthPeriod"], ["year", "yearPeriod"], ["all", "allRequests"]] as const).map(([k, lk]) => (
-            <button key={k} onClick={() => setPeriod(k)}
+            <button key={k} onClick={() => { setPeriod(k); setCursor(new Date()); }}
               className={cn("px-3 py-1.5 rounded text-sm font-bold transition-colors",
                 period === k ? "bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white" : "text-gray-500")}>
               {t(lk as TranslationKey)}
@@ -144,6 +163,23 @@ export default function ExpensesPage() {
           {t("expTotal")}: <span className="font-mono-en text-red-600 dark:text-red-400">{fmt(total)}</span>
         </div>
       </div>
+
+      {/* Month / week navigator — pick any period, not just the current one */}
+      {range && (
+        <div className="flex items-center justify-center gap-2 mb-3">
+          <button aria-label="previous" onClick={() => setCursor((c) => { const n = new Date(c); period === "month" ? n.setMonth(n.getMonth() - 1) : n.setDate(n.getDate() - 7); return n; })}
+            className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"><ChevronLeft className="w-4 h-4 rtl:rotate-180" /></button>
+          <span className="text-sm font-bold min-w-[150px] text-center">
+            {period === "month"
+              ? cursor.toLocaleDateString(dateLocale, { month: "long", year: "numeric" })
+              : `${range.from.toLocaleDateString(dateLocale, { day: "numeric", month: "short" })} – ${new Date(range.to.getTime() - 864e5).toLocaleDateString(dateLocale, { day: "numeric", month: "short" })}`}
+          </span>
+          <button aria-label="next" onClick={() => setCursor((c) => { const n = new Date(c); period === "month" ? n.setMonth(n.getMonth() + 1) : n.setDate(n.getDate() + 7); return n; })}
+            className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"><ChevronRight className="w-4 h-4 rtl:rotate-180" /></button>
+          <button onClick={() => setCursor(new Date())}
+            className="ms-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800">{t("attToday")}</button>
+        </div>
+      )}
 
       {/* List */}
       {rows === null ? (

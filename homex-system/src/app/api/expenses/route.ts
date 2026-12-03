@@ -24,8 +24,13 @@ export async function GET(req: NextRequest) {
   if (g.error) return g.error;
   try {
     const period = req.nextUrl.searchParams.get("period");
-    const where: { spentAt?: { gte: Date } } = {};
-    if (period) {
+    const from = req.nextUrl.searchParams.get("from");
+    const to = req.nextUrl.searchParams.get("to");
+    const where: { spentAt?: { gte: Date; lt?: Date } } = {};
+    if (from && to) {
+      // Explicit range (a specific month/week picked in the navigator).
+      where.spentAt = { gte: new Date(from), lt: new Date(to) };
+    } else if (period) {
       // Boundaries are computed on Oman's calendar (UTC+4, no DST) so "this
       // month/week" matches what the accountant sees — not the server's UTC day.
       const o = new Date(Date.now() + 4 * 3600 * 1000); // read Oman wall-clock via getUTC*
