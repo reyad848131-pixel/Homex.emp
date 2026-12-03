@@ -20,9 +20,14 @@ const ACCESSORY_EN: Record<string, string> = {
   "acc-plates-drawer": "Plate organizer (drawer)",
 };
 
-export function accessoryLabel(id: string, ar: string, locale: string): string {
-  if (locale !== "en") return ar;
-  return ACCESSORY_EN[id] || ar;
+// Prefers the per-accessory English name saved in Settings, then the built-in
+// map for the default accessories, then the Arabic name as a last resort.
+export function accessoryLabel(
+  acc: { id: string; name: string; nameEn?: string },
+  locale: string,
+): string {
+  if (locale !== "en") return acc.name;
+  return (acc.nameEn && acc.nameEn.trim()) || ACCESSORY_EN[acc.id] || acc.name;
 }
 
 const PHRASES: [string, string][] = [

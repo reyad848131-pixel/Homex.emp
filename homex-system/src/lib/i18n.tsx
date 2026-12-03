@@ -1532,6 +1532,7 @@ const translations = {
   pricingKitchenSurcharge: { ar: "رسوم أساسية للمطبخ (مخفية، لكل مطبخ)", en: "Kitchen base surcharge (hidden, per kitchen)" },
   pricingAccessories: { ar: "اكسسوارات المطبخ (اختيارية على المطبخ)", en: "Kitchen accessories (optional add-ons)" },
   pricingAccName: { ar: "اسم الاكسسوار", en: "Accessory name" },
+  pricingAccNameEn: { ar: "الاسم بالإنجليزي", en: "English name" },
   pricingAddAccessory: { ar: "+ إضافة اكسسوار", en: "+ Add accessory" },
   pricingCurtains: { ar: "الستائر", en: "Curtains" },
   pricingCladding: { ar: "الكلادينج", en: "Cladding" },

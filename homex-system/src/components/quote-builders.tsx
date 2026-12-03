@@ -683,7 +683,7 @@ function KitchenBuilder({ config, governorate, wilayat, onUpdate, initial }: { c
                     : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/40"
                 )}>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">{accessoryLabel(a.id, a.name, locale)}</p>
+                    <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">{accessoryLabel(a, locale)}</p>
                     <p className="text-xs text-gray-400 font-mono-en">
                       {a.price} {t("omr")}
                       {active && <span className="text-emerald-600 dark:text-emerald-400"> · {(c * a.price).toFixed(0)} {t("omr")}</span>}

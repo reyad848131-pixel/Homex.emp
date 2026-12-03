@@ -66,8 +66,8 @@ export default function PricingClient() {
   const setRate = (id: string, n: number) =>
     setP((prev) => ({ ...prev, rates: { ...prev.rates, [id]: n } }));
   const addAccessory = () =>
-    setP((prev) => ({ ...prev, kitchen: { ...prev.kitchen, accessories: [...prev.kitchen.accessories, { id: `acc-${Date.now().toString(36)}`, name: "", price: 0 }] } }));
-  const updateAccessory = (i: number, patch: Partial<{ name: string; price: number }>) =>
+    setP((prev) => ({ ...prev, kitchen: { ...prev.kitchen, accessories: [...prev.kitchen.accessories, { id: `acc-${Date.now().toString(36)}`, name: "", nameEn: "", price: 0 }] } }));
+  const updateAccessory = (i: number, patch: Partial<{ name: string; nameEn: string; price: number }>) =>
     setP((prev) => ({ ...prev, kitchen: { ...prev.kitchen, accessories: prev.kitchen.accessories.map((a, idx) => idx === i ? { ...a, ...patch } : a) } }));
   const removeAccessory = (i: number) =>
     setP((prev) => ({ ...prev, kitchen: { ...prev.kitchen, accessories: prev.kitchen.accessories.filter((_, idx) => idx !== i) } }));
@@ -166,7 +166,9 @@ export default function PricingClient() {
             {p.kitchen.accessories.map((a, i) => (
               <div key={a.id} className="flex items-center gap-2">
                 <input value={a.name} onChange={(e) => updateAccessory(i, { name: e.target.value })}
-                  placeholder={t("pricingAccName")} className="field flex-1 text-sm" />
+                  placeholder={t("pricingAccName")} className="field flex-1 text-sm" dir="rtl" />
+                <input value={a.nameEn || ""} onChange={(e) => updateAccessory(i, { nameEn: e.target.value })}
+                  placeholder={t("pricingAccNameEn")} className="field flex-1 text-sm" dir="ltr" />
                 <input type="number" min={0} step={1} value={a.price}
                   onChange={(e) => updateAccessory(i, { price: Math.max(0, parseFloat(e.target.value) || 0) })}
                   className="field font-mono-en text-center w-24 shrink-0" />

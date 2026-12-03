@@ -20,7 +20,7 @@ export const RATE_KEYS = [
   "partition", "laundry", "dressing-table", "study-table", "tv-table", "tv-table-meter",
 ] as const;
 
-export interface KitchenAccessory { id: string; name: string; price: number }
+export interface KitchenAccessory { id: string; name: string; nameEn?: string; price: number }
 
 export interface PricingConfig {
   cabinets: { perMeter: number; handlePerUnit: number; handleEvery: number };
@@ -55,15 +55,15 @@ export const DEFAULT_PRICING: PricingConfig = {
       "الداخلية": 125, "بهلاء": 120, "نزوى": 120, "الحمراء": 120,
     },
     accessories: [
-      { id: "acc-spice-drawer", name: "درج البهارات", price: 20 },
-      { id: "acc-waste", name: "سلة المهملات", price: 45 },
-      { id: "acc-plates-hydraulic", name: "الصحون الهيدروليك", price: 55 },
-      { id: "acc-plates-fixed", name: "الصحون ثابت", price: 25 },
-      { id: "acc-spice-electric", name: "البهارات الكتروني", price: 195 },
-      { id: "acc-supermarket-steel", name: "سوبر ماركت ستانلس", price: 85 },
-      { id: "acc-supermarket-glass", name: "سوبر ماركت زجاجي", price: 90 },
-      { id: "acc-cutlery", name: "منظم الملاعق والسكاكين", price: 15 },
-      { id: "acc-plates-drawer", name: "منظم الصحون (درج)", price: 50 },
+      { id: "acc-spice-drawer", name: "درج البهارات", nameEn: "Spice drawer", price: 20 },
+      { id: "acc-waste", name: "سلة المهملات", nameEn: "Waste basket", price: 45 },
+      { id: "acc-plates-hydraulic", name: "الصحون الهيدروليك", nameEn: "Hydraulic plate rack", price: 55 },
+      { id: "acc-plates-fixed", name: "الصحون ثابت", nameEn: "Fixed plate rack", price: 25 },
+      { id: "acc-spice-electric", name: "البهارات الكتروني", nameEn: "Electric spice unit", price: 195 },
+      { id: "acc-supermarket-steel", name: "سوبر ماركت ستانلس", nameEn: "Steel pull-out pantry", price: 85 },
+      { id: "acc-supermarket-glass", name: "سوبر ماركت زجاجي", nameEn: "Glass pull-out pantry", price: 90 },
+      { id: "acc-cutlery", name: "منظم الملاعق والسكاكين", nameEn: "Cutlery organizer", price: 15 },
+      { id: "acc-plates-drawer", name: "منظم الصحون (درج)", nameEn: "Plate organizer (drawer)", price: 50 },
     ],
     baseSurcharge: 45,
   },
@@ -94,6 +94,7 @@ function mergeAccessories(stored: any, def: KitchenAccessory[]): KitchenAccessor
     .map((a, i) => ({
       id: typeof a.id === "string" && a.id ? a.id : `acc-${i}`,
       name: typeof a.name === "string" ? a.name.slice(0, 60) : "",
+      nameEn: typeof a.nameEn === "string" ? a.nameEn.slice(0, 60) : undefined,
       price: num(a.price, 0),
     }))
     .filter((a) => a.name.trim());
