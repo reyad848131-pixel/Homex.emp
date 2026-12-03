@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useRef, useCallback, createContext, useContext } from "react";
 import { useI18n } from "@/lib/i18n";
+import { accessoryLabel } from "@/lib/item-desc-i18n";
 import { cn } from "@/lib/utils";
 import { DEFAULT_PRICING, kitchenBaseFor, type PricingConfig } from "@/lib/pricing";
 import { fieldsForCategory, type SpecsCatalog, type SpecField } from "@/lib/specs-catalog";
@@ -529,7 +530,7 @@ function useResetFlatOnChange(signature: number, priceOverride: number | null, c
 }
 
 function KitchenBuilder({ config, governorate, wilayat, onUpdate, initial }: { config: any; governorate: string; wilayat: string; onUpdate: BuilderUpdate; initial?: BuilderInitial }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [length, setLength] = useState(initial?.length ?? 4);
   const [unitType, setUnitType] = useState<"1unit" | "2unit" | "3unit">(initial?.unitType ?? "2unit");
   const [island, setIsland] = useState<"none" | "small" | "large">(initial?.island ?? "none");
@@ -682,7 +683,7 @@ function KitchenBuilder({ config, governorate, wilayat, onUpdate, initial }: { c
                     : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/40"
                 )}>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">{a.name}</p>
+                    <p className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate">{accessoryLabel(a.id, a.name, locale)}</p>
                     <p className="text-xs text-gray-400 font-mono-en">
                       {a.price} {t("omr")}
                       {active && <span className="text-emerald-600 dark:text-emerald-400"> · {(c * a.price).toFixed(0)} {t("omr")}</span>}

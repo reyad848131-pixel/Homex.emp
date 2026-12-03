@@ -5,7 +5,37 @@
 // typed and open-ended accessory part names are left as-is (we only know the
 // fixed vocabulary). Longest phrases are replaced first to avoid partial hits.
 
+// Kitchen accessories (configurable in pricing) — keyed by their stable id so
+// renaming the price list doesn't break translation. Falls back to the stored
+// (Arabic) name for custom accessories that aren't in this map.
+const ACCESSORY_EN: Record<string, string> = {
+  "acc-spice-drawer": "Spice drawer",
+  "acc-waste": "Waste basket",
+  "acc-plates-hydraulic": "Hydraulic plate rack",
+  "acc-plates-fixed": "Fixed plate rack",
+  "acc-spice-electric": "Electric spice unit",
+  "acc-supermarket-steel": "Steel pull-out pantry",
+  "acc-supermarket-glass": "Glass pull-out pantry",
+  "acc-cutlery": "Cutlery organizer",
+  "acc-plates-drawer": "Plate organizer (drawer)",
+};
+
+export function accessoryLabel(id: string, ar: string, locale: string): string {
+  if (locale !== "en") return ar;
+  return ACCESSORY_EN[id] || ar;
+}
+
 const PHRASES: [string, string][] = [
+  // ── Kitchen accessory names (full phrases first, before single words) ──
+  ["درج البهارات", "Spice drawer"],
+  ["سلة المهملات", "Waste basket"],
+  ["الصحون الهيدروليك", "Hydraulic plate rack"],
+  ["الصحون ثابت", "Fixed plate rack"],
+  ["البهارات الكتروني", "Electric spice unit"],
+  ["سوبر ماركت ستانلس", "Steel pull-out pantry"],
+  ["سوبر ماركت زجاجي", "Glass pull-out pantry"],
+  ["منظم الملاعق والسكاكين", "Cutlery organizer"],
+  ["منظم الصحون (درج)", "Plate organizer (drawer)"],
   // ── multi-word (must come before their single words) ──
   ["طاولة تلفزيون مع كلادينج", "TV table with cladding"],
   ["طاولة تلفزيون أرضية", "Floor TV table"],
