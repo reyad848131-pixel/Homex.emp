@@ -1389,6 +1389,8 @@ const translations = {
   qdeTitle: { ar: "صلاحية حذف العروض", en: "Quote deletion permission" },
   qdeHint: { ar: "المالكان (رياض وسالم) يحذفان دائمًا. اختر أي موظف آخر يقدر يحذف الكوتيشن من داخله — فعّل أو ألغِ لكل شخص.", en: "The two owners (Riyad & Salim) can always delete. Choose any other employee who may delete a quote from inside it — toggle each person on or off." },
   qdeAlways: { ar: "دائمًا", en: "Always" },
+  leeTitle: { ar: "صلاحية تعديل العروض الموقّعة", en: "Permission to edit signed quotes" },
+  leeHint: { ar: "المدراء يعدّلون دائمًا. هنا تمنح موظفين إضافيين (مثل المحاسبة) صلاحية تعديل عرض بعد توقيعه أو فوترته — مع إلزامهم بكتابة سبب التعديل.", en: "Managers can always edit. Here you grant additional employees (e.g. the accountant) permission to edit a quote after it is signed or invoiced — with an edit reason required." },
   statusUpdatedSuccess: { ar: "تم تحديث الحالة", en: "Status updated" },
   paymentAddedSuccess: { ar: "تم تسجيل الدفعة", en: "Payment recorded" },
   invoiceIssuedSuccess: { ar: "تم إصدار الفاتورة", en: "Invoice issued" },

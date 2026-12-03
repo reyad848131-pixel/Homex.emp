@@ -11,6 +11,7 @@ import { isFinanciallyLocked, newTotalBelowPaid, canSetStatus } from "@/lib/quot
 import { userCan, ownScopedOnly } from "@/lib/permissions";
 import { quoteDeleteEditorIds, canDeleteQuotes } from "@/lib/quote-delete-access";
 import { priceEditorIds, canEditPrice, hasPriceOverride } from "@/lib/price-permission";
+import { lockedEditEditorIds, canEditLockedQuote } from "@/lib/locked-edit-access";
 import { applyQuoteLocation } from "@/lib/quote-location";
 import { tmsg } from "@/lib/i18n-server";
 
@@ -109,6 +110,10 @@ export async function PATCH(
     }
 
     const isManager = (user.role === "admin" || user.role === "ceo") || user.role === "manager";
+    // Who may edit a LOCKED quote's items/prices: the manager roles, plus any
+    // employee the owners designate in Settings (e.g. the accountant).
+    const lockedEditors = await lockedEditEditorIds().catch(() => [] as string[]);
+    const canEditLocked = canEditLockedQuote(user.role, user.id, lockedEditors);
     const locked = isFinanciallyLocked(quotation);
 
     // Hidden additional-fee settings, applied to every server-side recompute
@@ -193,7 +198,7 @@ export async function PATCH(
     // must supply a justification, and the new total can't drop below what the
     // customer already paid.
     if (body.items && locked) {
-      if (!isManager) {
+      if (!canEditLocked) {
         return NextResponse.json(
           { error: await tmsg("لا يمكن تعديل بنود عرض معتمد أو مفوتر أو له دفعات"), code: "locked" },
           { status: 409 }
@@ -292,7 +297,7 @@ export async function PATCH(
             advanceIsFixed: totals.advanceIsFixed,
             notes: body.notes,
             customerId: body.customerId,
-            ...(locked && isManager ? {
+            ...(locked && canEditLocked ? {
               managerEditNote: String(body.editReason).trim(),
               managerEditedAt: new Date(),
             } : {}),
@@ -321,7 +326,7 @@ export async function PATCH(
         });
       });
 
-      if (locked && isManager) {
+      if (locked && canEditLocked) {
         await logAction(user.id, "manager_override_edit", "quotation", id, String(body.editReason).trim());
         // Tell the quote owner their (locked) quotation was changed by a manager.
         if (result.employeeId !== user.id) {

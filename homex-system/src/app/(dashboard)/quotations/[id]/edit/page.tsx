@@ -81,7 +81,7 @@ export default function EditQuotationPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then((m) => {
-      if (m) { setIsManager(m.role === "admin" || m.role === "ceo" || m.role === "manager"); setCanEditPrice(m.canEditPrice !== false); }
+      if (m) { setIsManager(m.canEditLocked === true || m.role === "admin" || m.role === "ceo" || m.role === "manager"); setCanEditPrice(m.canEditPrice !== false); }
     }).catch(() => {});
   }, []);
   // Reference total from an Excel import — shown so the user can add items until
