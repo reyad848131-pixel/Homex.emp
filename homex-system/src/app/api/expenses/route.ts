@@ -26,10 +26,13 @@ export async function GET(req: NextRequest) {
     const period = req.nextUrl.searchParams.get("period");
     const where: { spentAt?: { gte: Date } } = {};
     if (period) {
-      const now = new Date();
-      if (period === "week") where.spentAt = { gte: new Date(now.getTime() - 7 * 864e5) };
-      else if (period === "year") where.spentAt = { gte: new Date(now.getFullYear(), 0, 1) };
-      else if (period === "month") where.spentAt = { gte: new Date(now.getFullYear(), now.getMonth(), 1) };
+      // Boundaries are computed on Oman's calendar (UTC+4, no DST) so "this
+      // month/week" matches what the accountant sees — not the server's UTC day.
+      const o = new Date(Date.now() + 4 * 3600 * 1000); // read Oman wall-clock via getUTC*
+      const y = o.getUTCFullYear(), m = o.getUTCMonth(), d = o.getUTCDate();
+      if (period === "week") where.spentAt = { gte: new Date(Date.UTC(y, m, d) - 6 * 864e5) }; // last 7 days incl. today
+      else if (period === "year") where.spentAt = { gte: new Date(Date.UTC(y, 0, 1)) };
+      else if (period === "month") where.spentAt = { gte: new Date(Date.UTC(y, m, 1)) };
     }
     const expenses = await prisma.expense.findMany({
       where,
@@ -59,7 +62,11 @@ export async function POST(req: NextRequest) {
         amount: Math.round(amount * 1000) / 1000,
         category,
         note: typeof body.note === "string" && body.note.trim() ? body.note.trim() : null,
-        spentAt: body.spentAt ? new Date(body.spentAt) : new Date(),
+        // A date-only value (YYYY-MM-DD) is anchored at noon UTC so it stays the
+        // same calendar day in Oman (UTC+4) and never slips into an adjacent month.
+        spentAt: typeof body.spentAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.spentAt)
+          ? new Date(body.spentAt + "T12:00:00.000Z")
+          : (body.spentAt ? new Date(body.spentAt) : new Date()),
         createdBy: g.user.id,
       },
       include: { creator: { select: { name: true } } },

@@ -29,7 +29,12 @@ const CAT_TONE: Record<string, string> = {
   other: "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300",
 };
 
-const todayISO = () => new Date().toISOString().split("T")[0];
+// The accountant's LOCAL (Oman) date — not the UTC date, which can roll back a
+// day late at night and land an expense in the previous month.
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export default function ExpensesPage() {
   const { t, dateLocale } = useI18n();
@@ -127,7 +132,7 @@ export default function ExpensesPage() {
       {/* Period filter + total */}
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="flex gap-1 bg-gray-100 dark:bg-gray-700 rounded p-0.5">
-          {([["month", "monthPeriod"], ["year", "yearPeriod"], ["all", "allRequests"]] as const).map(([k, lk]) => (
+          {([["week", "weekPeriod"], ["month", "monthPeriod"], ["year", "yearPeriod"], ["all", "allRequests"]] as const).map(([k, lk]) => (
             <button key={k} onClick={() => setPeriod(k)}
               className={cn("px-3 py-1.5 rounded text-sm font-bold transition-colors",
                 period === k ? "bg-white dark:bg-gray-900 shadow text-gray-900 dark:text-white" : "text-gray-500")}>
