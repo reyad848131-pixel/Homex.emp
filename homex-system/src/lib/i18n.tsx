@@ -94,6 +94,12 @@ const translations = {
   wiSaved: { ar: "تم حفظ البيانات", en: "Details saved" },
   wiEmpty: { ar: "غير مُسجّل", en: "Not set" },
   wiYears: { ar: "سنة", en: "yrs" },
+  // Front / back + renewal history
+  wdFront: { ar: "الوجه الأمامي", en: "Front" },
+  wdBack2: { ar: "الوجه الخلفي (اختياري)", en: "Back (optional)" },
+  wdHistory: { ar: "سجل التجديدات", en: "Renewal history" },
+  wdWasNumber: { ar: "كان الرقم", en: "was no." },
+  wdWasExpiry: { ar: "كان ينتهي", en: "expired" },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

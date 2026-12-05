@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const { id } = await params;
     const worker = await prisma.worker.findUnique({
       where: { id },
-      include: { documents: { orderBy: { type: "asc" } } },
+      include: { documents: { orderBy: { type: "asc" }, include: { history: { orderBy: { changedAt: "desc" }, take: 20 } } } },
     });
     if (!worker) return NextResponse.json({ error: "Not found" }, { status: 404 });
     // Salary is only visible to users with the financials permission.

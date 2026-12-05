@@ -25,12 +25,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const { id, docId } = await params;
     const doc = await prisma.workerDocument.findUnique({ where: { id: docId } });
-    if (!doc || doc.workerId !== id || !doc.filePublicId) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
+    if (!doc || doc.workerId !== id) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    // Which side? (front by default, back for two-sided documents)
+    const back = req.nextUrl.searchParams.get("side") === "back";
+    const publicId = back ? doc.fileBackPublicId : doc.filePublicId;
+    const resourceType = (back ? doc.fileBackResourceType : doc.fileResourceType) as "image" | "raw" | null;
+    const fileMime = back ? doc.fileBackMime : doc.fileMime;
+    const fileName = back ? doc.fileBackName : doc.fileName;
+    if (!publicId) return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (!cloudinaryReady()) return NextResponse.json({ error: "storage not configured" }, { status: 503 });
 
-    const url = signedDocumentUrl(doc.filePublicId, (doc.fileResourceType as "image" | "raw") || "image");
+    const url = signedDocumentUrl(publicId, resourceType || "image");
     const upstream = await fetch(url);
     if (!upstream.ok) {
       console.error("Worker doc fetch failed:", upstream.status);
@@ -38,10 +44,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
     const buf = await upstream.arrayBuffer();
 
-    const mime = doc.fileMime || upstream.headers.get("content-type") || "application/octet-stream";
+    const mime = fileMime || upstream.headers.get("content-type") || "application/octet-stream";
     const download = req.nextUrl.searchParams.get("download") === "1";
     const ext = mime === "application/pdf" ? "pdf" : (mime.split("/")[1] || "bin");
-    const safeName = (doc.fileName || `${doc.type}.${ext}`).replace(/[^\w.\-]+/g, "_");
+    const safeName = (fileName || `${doc.type}${back ? "-back" : ""}.${ext}`).replace(/[^\w.\-]+/g, "_");
 
     return new NextResponse(buf, {
       status: 200,

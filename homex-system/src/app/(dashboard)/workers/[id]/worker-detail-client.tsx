@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard, History } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
@@ -11,9 +11,12 @@ import { WorkerAvatar } from "@/components/worker-avatar";
 import { WORKER_COLORS, initials } from "@/lib/workers";
 import { cn } from "@/lib/utils";
 
+interface WDocHistory { id: string; oldNumber: string | null; oldExpiry: string | null; changedAt: string; }
 interface WDoc {
   id: string; type: string; number: string | null; expiryDate: string | null; note: string | null;
   filePublicId: string | null; fileMime: string | null; fileName: string | null; fileBytes: number | null;
+  fileBackPublicId: string | null; fileBackMime: string | null;
+  history?: WDocHistory[];
 }
 interface Worker {
   id: string; name: string; color: string; isActive: boolean; notes: string | null; photoPublicId: string | null;
@@ -287,6 +290,30 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function RenewalHistory({ history, t, dateLocale }: { history: WDocHistory[]; t: (k: TranslationKey) => string; dateLocale: string }) {
+  const [open, setOpen] = useState(false);
+  const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(dateLocale, { year: "numeric", month: "short", day: "numeric" }) : "—";
+  return (
+    <div className="mt-2">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+        <History className="w-3.5 h-3.5" /> {t("wdHistory")} ({history.length})
+      </button>
+      {open && (
+        <ul className="mt-1.5 ps-4 space-y-1 border-s-2 border-gray-100 dark:border-gray-700">
+          {history.map((h) => (
+            <li key={h.id} className="text-[11px] text-gray-500">
+              <span className="text-gray-400">{fmt(h.changedAt)}:</span>{" "}
+              {h.oldNumber ? <>{t("wdWasNumber")} <span className="font-mono-en">{h.oldNumber}</span></> : null}
+              {h.oldNumber && h.oldExpiry ? " · " : null}
+              {h.oldExpiry ? <>{t("wdWasExpiry")} <span className="font-mono-en">{fmt(h.oldExpiry)}</span></> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLocale }: {
   workerId: string; docs: WDoc[]; photoPublicId: string | null; onChanged: () => void; t: (k: TranslationKey) => string; dateLocale: string;
 }) {
@@ -294,23 +321,27 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
   const [adding, setAdding] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ type: "passport", number: "", expiryDate: "", note: "" });
-  // Pending file for this form: a new data URL to upload, or a flag to remove.
+  // Pending files for this form (front + optional back): a new data URL to
+  // upload, or a flag to remove the existing one.
   const [file, setFile] = useState<{ dataUrl: string; name: string } | null>(null);
-  const [hadFile, setHadFile] = useState(false); // the doc being edited already has one
+  const [back, setBack] = useState<{ dataUrl: string; name: string } | null>(null);
+  const [hadFile, setHadFile] = useState(false);
+  const [hadBack, setHadBack] = useState(false);
   const [removeFile, setRemoveFile] = useState(false);
+  const [removeBack, setRemoveBack] = useState(false);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const resetFile = () => { setFile(null); setHadFile(false); setRemoveFile(false); };
+  const resetFile = () => { setFile(null); setBack(null); setHadFile(false); setHadBack(false); setRemoveFile(false); setRemoveBack(false); };
   const startAdd = () => { setEditId(null); setForm({ type: "passport", number: "", expiryDate: "", note: "" }); resetFile(); setAdding(true); };
   const startEdit = (d: WDoc) => {
     setEditId(d.id); setForm({ type: d.type, number: d.number || "", expiryDate: toDateInput(d.expiryDate), note: d.note || "" });
-    setFile(null); setHadFile(!!d.filePublicId); setRemoveFile(false); setAdding(true);
+    setFile(null); setBack(null); setHadFile(!!d.filePublicId); setHadBack(!!d.fileBackPublicId); setRemoveFile(false); setRemoveBack(false); setAdding(true);
   };
   const cancel = () => { setAdding(false); setEditId(null); resetFile(); };
 
   // Read a picked file: compress images, pass PDFs through. Enforce the 3 MB cap.
-  const onPickFile = async (f: File | undefined) => {
+  const onPickFile = async (f: File | undefined, side: "front" | "back" = "front") => {
     if (!f) return;
     const isImage = f.type.startsWith("image/");
     const isPdf = f.type === "application/pdf";
@@ -330,8 +361,8 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
         });
       }
       if (dataUrl.length > 4.3 * 1024 * 1024) { toast.error(t("wdFileTooLarge")); return; }
-      setFile({ dataUrl, name: f.name });
-      setRemoveFile(false);
+      if (side === "back") { setBack({ dataUrl, name: f.name }); setRemoveBack(false); }
+      else { setFile({ dataUrl, name: f.name }); setRemoveFile(false); }
     } catch { toast.error(t("wkSaveFailed")); }
     finally { setReading(false); }
   };
@@ -341,6 +372,8 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
     const payload: Record<string, unknown> = { ...form };
     if (file) { payload.fileDataUrl = file.dataUrl; payload.fileName = file.name; }
     else if (editId && removeFile) payload.removeFile = true;
+    if (back) { payload.fileBackDataUrl = back.dataUrl; payload.fileBackName = back.name; }
+    else if (editId && removeBack) payload.removeBackFile = true;
     const res = editId
       ? await fetch(`/api/workers/${workerId}/documents`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docId: editId, ...payload }) }).catch(() => null)
       : await fetch(`/api/workers/${workerId}/documents`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).catch(() => null);
@@ -359,7 +392,63 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
     const res = await fetch(`/api/workers/${workerId}/documents`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docId: d.id, setAsPhoto: true }) }).catch(() => null);
     if (res?.ok) { toast.success(t("wdPhotoSet")); onChanged(); }
   };
-  const fileUrl = (d: WDoc, download = false) => `/api/workers/${workerId}/documents/${d.id}/file${download ? "?download=1" : ""}`;
+  const fileUrl = (d: WDoc, download = false, side: "front" | "back" = "front") => {
+    const qs = new URLSearchParams();
+    if (download) qs.set("download", "1");
+    if (side === "back") qs.set("side", "back");
+    const s = qs.toString();
+    return `/api/workers/${workerId}/documents/${d.id}/file${s ? `?${s}` : ""}`;
+  };
+
+  // One attachment slot (front or back): shows the current file with
+  // replace/remove, or capture/attach buttons when empty.
+  const renderPicker = (side: "front" | "back") => {
+    const cur = side === "back" ? back : file;
+    const had = side === "back" ? hadBack : hadFile;
+    const rem = side === "back" ? removeBack : removeFile;
+    const setRem = side === "back" ? setRemoveBack : setRemoveFile;
+    const clear = () => (side === "back" ? setBack(null) : setFile(null));
+    const viewUrl = `/api/workers/${workerId}/documents/${editId}/file${side === "back" ? "?side=back" : ""}`;
+    if (cur) {
+      return (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400"><Check className="w-3.5 h-3.5" /> {cur.name}</span>
+          <button type="button" onClick={clear} className="text-xs font-bold text-gray-500 hover:text-red-600 inline-flex items-center gap-1"><X className="w-3.5 h-3.5" /> {t("cancel")}</button>
+        </div>
+      );
+    }
+    if (had && !rem) {
+      return (
+        <div className="flex items-center gap-3 flex-wrap">
+          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-200 hover:underline"><Eye className="w-3.5 h-3.5" /> {t("wdView")}</a>
+          <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
+            <Camera className="w-3.5 h-3.5" /> {t("wdCapture")}
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0], side)} />
+          </label>
+          <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
+            <Pencil className="w-3.5 h-3.5" /> {t("wdReplaceFile")}
+            <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0], side)} />
+          </label>
+          <button type="button" onClick={() => setRem(true)} className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /> {t("wdRemoveFile")}</button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex items-center gap-2 flex-wrap">
+        <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg cursor-pointer text-xs font-bold text-white bg-gray-900 dark:bg-white dark:text-gray-900", reading ? "opacity-60 pointer-events-none" : "")}>
+          {reading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+          {t("wdCapture")}
+          <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0], side)} />
+        </label>
+        <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-dashed cursor-pointer text-xs font-bold", reading ? "opacity-60 pointer-events-none" : "", "border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800")}>
+          <Paperclip className="w-3.5 h-3.5" />
+          {t("wdAttach")}
+          <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0], side)} />
+        </label>
+        {rem && <span className="text-[11px] font-bold text-red-500">({t("wdRemoveFile")})</span>}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -372,22 +461,35 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
         const isPdf = d.filePublicId && d.fileMime === "application/pdf";
         return (
           <div key={d.id} className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
-            {/* Thumbnail / file icon */}
-            {d.filePublicId ? (
-              <a href={fileUrl(d)} target="_blank" rel="noopener noreferrer" title={t("wdOpenFull")}
-                className="shrink-0 w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 grid place-items-center bg-gray-50 dark:bg-gray-900/40">
-                {isImg ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={fileUrl(d)} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <FileText className="w-6 h-6 text-gray-400" />
-                )}
-              </a>
-            ) : (
-              <div className="shrink-0 w-14 h-14 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 grid place-items-center text-gray-300 dark:text-gray-600">
-                <Paperclip className="w-5 h-5" />
-              </div>
-            )}
+            {/* Thumbnails (front + optional back) / file icon */}
+            <div className="flex gap-1.5 shrink-0">
+              {d.filePublicId ? (
+                <a href={fileUrl(d)} target="_blank" rel="noopener noreferrer" title={t("wdOpenFull")}
+                  className="w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 grid place-items-center bg-gray-50 dark:bg-gray-900/40">
+                  {isImg ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={fileUrl(d)} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <FileText className="w-6 h-6 text-gray-400" />
+                  )}
+                </a>
+              ) : (
+                <div className="w-14 h-14 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 grid place-items-center text-gray-300 dark:text-gray-600">
+                  <Paperclip className="w-5 h-5" />
+                </div>
+              )}
+              {d.fileBackPublicId && (
+                <a href={fileUrl(d, false, "back")} target="_blank" rel="noopener noreferrer" title={t("wdBack2")}
+                  className="w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 grid place-items-center bg-gray-50 dark:bg-gray-900/40">
+                  {d.fileBackMime?.startsWith("image/") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={fileUrl(d, false, "back")} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <FileText className="w-6 h-6 text-gray-400" />
+                  )}
+                </a>
+              )}
+            </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -426,6 +528,7 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
                   {isPdf && <span className="text-[11px] font-bold text-gray-400">{t("wdFilePdf")}</span>}
                 </div>
               )}
+              {d.history && d.history.length > 0 && <RenewalHistory history={d.history} t={t} dateLocale={dateLocale} />}
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button onClick={() => startEdit(d)} className="w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Pencil className="w-4 h-4" /></button>
@@ -457,46 +560,17 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
               <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="field w-full" />
             </div>
           </div>
-          {/* Attachment picker */}
-          <div className="rounded-lg bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 p-3">
-            <label className="text-xs font-bold text-gray-500 flex items-center gap-1 mb-2"><Paperclip className="w-3.5 h-3.5" /> {t("wdAttachment")}</label>
-            {file ? (
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400"><Check className="w-3.5 h-3.5" /> {file.name}</span>
-                <button type="button" onClick={() => setFile(null)} className="text-xs font-bold text-gray-500 hover:text-red-600 inline-flex items-center gap-1"><X className="w-3.5 h-3.5" /> {t("cancel")}</button>
-              </div>
-            ) : hadFile && !removeFile ? (
-              <div className="flex items-center gap-3 flex-wrap">
-                <a href={`/api/workers/${workerId}/documents/${editId}/file`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-200 hover:underline"><Eye className="w-3.5 h-3.5" /> {t("wdView")}</a>
-                <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
-                  <Camera className="w-3.5 h-3.5" /> {t("wdCapture")}
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
-                </label>
-                <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
-                  <Pencil className="w-3.5 h-3.5" /> {t("wdReplaceFile")}
-                  <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
-                </label>
-                <button type="button" onClick={() => setRemoveFile(true)} className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /> {t("wdRemoveFile")}</button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Take a photo straight from the device camera (rear camera on phones). */}
-                <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg cursor-pointer text-xs font-bold text-white bg-gray-900 dark:bg-white dark:text-gray-900",
-                  reading ? "opacity-60 pointer-events-none" : "")}>
-                  {reading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                  {t("wdCapture")}
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
-                </label>
-                <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-dashed cursor-pointer text-xs font-bold",
-                  reading ? "opacity-60 pointer-events-none" : "", "border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800")}>
-                  <Paperclip className="w-3.5 h-3.5" />
-                  {t("wdAttach")}
-                  <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
-                </label>
-                {removeFile && <span className="text-[11px] font-bold text-red-500">({t("wdRemoveFile")})</span>}
-              </div>
-            )}
-            <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-2"><Lock className="w-3 h-3" /> {t("wdFilePrivate")}</p>
+          {/* Attachment pickers: front + optional back */}
+          <div className="rounded-lg bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 p-3 space-y-3">
+            <div>
+              <label className="text-xs font-bold text-gray-500 flex items-center gap-1 mb-2"><Paperclip className="w-3.5 h-3.5" /> {t("wdFront")}</label>
+              {renderPicker("front")}
+            </div>
+            <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+              <label className="text-xs font-bold text-gray-500 flex items-center gap-1 mb-2"><Paperclip className="w-3.5 h-3.5" /> {t("wdBack2")}</label>
+              {renderPicker("back")}
+            </div>
+            <p className="text-[11px] text-gray-400 flex items-center gap-1"><Lock className="w-3 h-3" /> {t("wdFilePrivate")}</p>
           </div>
           <div className="flex gap-2">
             <button onClick={save} disabled={busy} className="inline-flex items-center gap-1 px-4 h-10 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold disabled:opacity-50">

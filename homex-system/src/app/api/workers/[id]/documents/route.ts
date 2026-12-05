@@ -62,6 +62,17 @@ async function handleUpload(dataUrl: unknown, fileName: unknown) {
   };
 }
 
+// Re-map front-file fields to the back-side column names.
+function toBackFields(f: Record<string, unknown>): Record<string, unknown> {
+  return {
+    fileBackPublicId: f.filePublicId,
+    fileBackResourceType: f.fileResourceType,
+    fileBackMime: f.fileMime,
+    fileBackName: f.fileName,
+    fileBackBytes: f.fileBytes,
+  };
+}
+
 // POST: add a document to the worker (optionally with an attached scan).
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -77,6 +88,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       if (r.error) return r.error;
       fileFields = r.fields!;
     }
+    let backFields: Record<string, unknown> = {};
+    if (body.fileBackDataUrl) {
+      const rb = await handleUpload(body.fileBackDataUrl, body.fileBackName);
+      if (rb.error) return rb.error;
+      backFields = toBackFields(rb.fields!);
+    }
 
     const doc = await prisma.workerDocument.create({
       data: {
@@ -87,6 +104,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         note: typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null,
         createdBy: g.user.id,
         ...fileFields,
+        ...backFields,
       },
     });
 
@@ -138,6 +156,30 @@ export async function PATCH(req: NextRequest) {
       uploaded = { filePublicId: r.fields!.filePublicId as string, fileResourceType: r.fields!.fileResourceType as string, fileMime: r.fields!.fileMime as string };
     }
 
+    // Back side (front/back documents like ID / labour cards).
+    if (body.removeBackFile === true) {
+      if (existing.fileBackPublicId) await deleteDocument(existing.fileBackPublicId, (existing.fileBackResourceType as "image" | "raw") || "image");
+      Object.assign(data, { fileBackPublicId: null, fileBackResourceType: null, fileBackMime: null, fileBackName: null, fileBackBytes: null });
+    } else if (body.fileBackDataUrl) {
+      const rb = await handleUpload(body.fileBackDataUrl, body.fileBackName);
+      if (rb.error) return rb.error;
+      if (existing.fileBackPublicId) await deleteDocument(existing.fileBackPublicId, (existing.fileBackResourceType as "image" | "raw") || "image");
+      Object.assign(data, toBackFields(rb.fields!));
+    }
+
+    // ── Renewal history ──
+    // When the number or expiry actually changes AND there was a previous value,
+    // snapshot the old values so the renewal trail is preserved.
+    const newExpMs = body.expiryDate !== undefined ? ((data.expiryDate as Date | null)?.getTime() ?? null) : (existing.expiryDate?.getTime() ?? null);
+    const oldExpMs = existing.expiryDate?.getTime() ?? null;
+    const newNum = body.number !== undefined ? ((data.number as string | null) ?? null) : (existing.number ?? null);
+    const changed = newExpMs !== oldExpMs || newNum !== (existing.number ?? null);
+    if (changed && (existing.number || existing.expiryDate)) {
+      await prisma.workerDocumentHistory.create({
+        data: { documentId: existing.id, workerId: existing.workerId, oldNumber: existing.number, oldExpiry: existing.expiryDate, changedBy: g.user.id },
+      }).catch(() => {});
+    }
+
     const doc = await prisma.workerDocument.update({ where: { id: body.docId }, data });
 
     // ── Keep the worker's profile photo in sync ──
@@ -186,6 +228,7 @@ export async function DELETE(req: NextRequest) {
         data: { photoPublicId: null, photoResourceType: null },
       }).catch(() => {});
     }
+    if (doc?.fileBackPublicId) await deleteDocument(doc.fileBackPublicId, (doc.fileBackResourceType as "image" | "raw") || "image");
     await prisma.workerDocument.delete({ where: { id: docId } });
     return NextResponse.json({ deleted: true });
   } catch (e) {
