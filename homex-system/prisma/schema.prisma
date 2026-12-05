@@ -595,13 +595,37 @@ model Worker {
   color     String   @default("#2dd4bf")
   isActive  Boolean  @default(true) @map("is_active")
   sortOrder Int      @default(0) @map("sort_order")
+  notes     String?  // HR notes / reminders for this worker
   createdAt DateTime @default(now()) @map("created_at")
 
   tasks ItemTask[]
   attendance WorkerAttendance[]
   crews      CrewMember[]
+  documents  WorkerDocument[]
 
   @@map("workers")
+}
+
+// Official documents held for a worker (passport, resident ID, visa, …). Each
+// carries its own expiry so the system can flag what is about to lapse. The file
+// itself (scan/PDF) is attached in a later step; the metadata lives here.
+model WorkerDocument {
+  id           String    @id @default(cuid())
+  workerId     String    @map("worker_id")
+  type         String    // passport | resident_id | visa | labor_card | other
+  number       String?   // document number (optional)
+  expiryDate   DateTime? @map("expiry_date")
+  note         String?
+  fileUrl      String?   @map("file_url")      // set when a scan is attached
+  filePublicId String?   @map("file_public_id")
+  createdBy    String?   @map("created_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  worker Worker @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@index([workerId])
+  @@map("worker_documents")
 }
 
 // Foreman console: one worker's presence for a given day and shift. Othman takes

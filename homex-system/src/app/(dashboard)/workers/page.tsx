@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { HardHat, Plus, Pencil, Trash2, Check, Power } from "lucide-react";
+import Link from "next/link";
+import { HardHat, Plus, Check, ChevronLeft, AlertTriangle, Clock } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/lib/i18n";
 import { WORKER_COLORS, initials } from "@/lib/workers";
@@ -13,6 +14,7 @@ interface Worker {
   color: string;
   isActive: boolean;
   sortOrder: number;
+  soonestExpiry?: string | null;
 }
 
 function Avatar({ color, name, size = 40 }: { color: string; name: string; size?: number }) {
@@ -63,7 +65,6 @@ export default function WorkersPage() {
     setColor(WORKER_COLORS.find((c) => !used.includes(c)) || WORKER_COLORS[0]);
     setShowForm(true);
   };
-  const openEdit = (w: Worker) => { setEditingId(w.id); setName(w.name); setColor(w.color); setShowForm(true); };
   const cancel = () => { setShowForm(false); setEditingId(null); setName(""); };
 
   const save = async () => {
@@ -80,18 +81,13 @@ export default function WorkersPage() {
     finally { setSaving(false); }
   };
 
-  const toggleActive = async (w: Worker) => {
-    setWorkers((prev) => prev.map((x) => (x.id === w.id ? { ...x, isActive: !x.isActive } : x)));
-    await fetch(`/api/workers/${w.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !w.isActive }) }).catch(() => load());
-  };
-
-  const remove = async (w: Worker) => {
-    if (!confirm(t("wkDeleteConfirm"))) return;
-    const res = await fetch(`/api/workers/${w.id}`, { method: "DELETE" });
-    const data = await res.json().catch(() => ({}));
-    if (data.deactivated) toast.success(t("wkDeactivated"));
-    else toast.success(t("wkDeleted"));
-    load();
+  // Document-expiry flag shown on the card (red = expired, amber = ≤60 days).
+  const expiryFlag = (iso?: string | null) => {
+    if (!iso) return null;
+    const days = Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5);
+    if (days < 0) return { expired: true } as const;
+    if (days <= 60) return { expired: false, days } as const;
+    return null;
   };
 
   return (
@@ -136,28 +132,33 @@ export default function WorkersPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {workers.map((w) => (
-            <div key={w.id} className={cn(
-              "bg-white dark:bg-gray-800 border rounded-xl p-4 flex items-center gap-3 transition-opacity",
-              w.isActive ? "border-gray-200 dark:border-gray-700" : "border-gray-200 dark:border-gray-700 opacity-55"
-            )}>
-              <Avatar color={w.color} name={w.name} />
-              <div className="flex-1 min-w-0">
-                <div className="font-bold truncate">{w.name}</div>
-                <div className="text-[11px] font-bold" style={{ color: w.isActive ? undefined : "#9ca3af" }}>
-                  {w.isActive ? <span className="text-emerald-600 dark:text-emerald-400">{t("wkActive")}</span> : t("wkInactive")}
+          {workers.map((w) => {
+            const flag = expiryFlag(w.soonestExpiry);
+            return (
+              <Link key={w.id} href={`/workers/${w.id}`} className={cn(
+                "group bg-white dark:bg-gray-800 border rounded-xl p-4 flex items-center gap-3 transition-all hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm",
+                w.isActive ? "border-gray-200 dark:border-gray-700" : "border-gray-200 dark:border-gray-700 opacity-55"
+              )}>
+                <Avatar color={w.color} name={w.name} />
+                <div className="flex-1 min-w-0">
+                  <div className="font-bold truncate">{w.name}</div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[11px] font-bold">
+                      {w.isActive ? <span className="text-emerald-600 dark:text-emerald-400">{t("wkActive")}</span> : <span className="text-gray-400">{t("wkInactive")}</span>}
+                    </span>
+                    {flag && (
+                      <span className={cn("inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded-full",
+                        flag.expired ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300")}>
+                        {flag.expired ? <AlertTriangle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                        {flag.expired ? t("wdExpired") : t("wdExpiringSoon")}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button onClick={() => toggleActive(w)} title={w.isActive ? t("wkDeactivate") : t("wkActivate")}
-                  className="w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Power className="w-4 h-4" /></button>
-                <button onClick={() => openEdit(w)} title={t("edit")}
-                  className="w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Pencil className="w-4 h-4" /></button>
-                <button onClick={() => remove(w)} title={t("delete")}
-                  className="w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            </div>
-          ))}
+                <ChevronLeft className="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-gray-500 ltr:rotate-180 shrink-0" />
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

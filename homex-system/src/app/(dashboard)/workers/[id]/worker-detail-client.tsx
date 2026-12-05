@@ -1,0 +1,239 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { HardHat, ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X } from "lucide-react";
+import { useToast } from "@/components/toast";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { WORKER_COLORS, initials } from "@/lib/workers";
+import { cn } from "@/lib/utils";
+
+interface WDoc { id: string; type: string; number: string | null; expiryDate: string | null; note: string | null; fileUrl: string | null; }
+interface Worker { id: string; name: string; color: string; isActive: boolean; notes: string | null; documents: WDoc[]; }
+
+const DOC_TYPES = ["passport", "resident_id", "visa", "labor_card", "other"] as const;
+const DOC_TYPE_KEY: Record<string, TranslationKey> = {
+  passport: "wdTypePassport", resident_id: "wdTypeResidentId", visa: "wdTypeVisa", labor_card: "wdTypeLaborCard", other: "wdTypeOther",
+};
+
+// Days until expiry (null = no date). Negative = already expired.
+function daysUntil(iso: string | null): number | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  return Math.ceil(ms / 864e5);
+}
+function expiryTone(d: number | null): { key: TranslationKey; cls: string } {
+  if (d === null) return { key: "wdNoExpiry", cls: "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300" };
+  if (d < 0) return { key: "wdExpired", cls: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" };
+  if (d <= 60) return { key: "wdExpiringSoon", cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" };
+  return { key: "wdValid", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" };
+}
+
+function Avatar({ color, name, size = 48 }: { color: string; name: string; size?: number }) {
+  return <span className="grid place-items-center rounded-xl font-black shrink-0"
+    style={{ width: size, height: size, background: color, color: "#0c0c0e", fontSize: size * 0.4 }}>{initials(name)}</span>;
+}
+
+const toDateInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 10) : "");
+
+export function WorkerDetailClient({ id }: { id: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const { t, dateLocale } = useI18n();
+  const [w, setW] = useState<Worker | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notes, setNotes] = useState("");
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [editingHeader, setEditingHeader] = useState(false);
+  const [name, setName] = useState("");
+  const [color, setColor] = useState<string>(WORKER_COLORS[0]);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    fetch(`/api/workers/${id}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d) { setW(d); setNotes(d.notes || ""); setName(d.name); setColor(d.color); }
+    }).finally(() => setLoading(false));
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+
+  const saveNotes = async () => {
+    setSavingNotes(true);
+    const res = await fetch(`/api/workers/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notes }) }).catch(() => null);
+    setSavingNotes(false);
+    if (res?.ok) toast.success(t("wdNotesSaved")); else toast.error(t("wkSaveFailed"));
+  };
+
+  const saveHeader = async () => {
+    const res = await fetch(`/api/workers/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, color }) }).catch(() => null);
+    if (res?.ok) { toast.success(t("wkUpdated")); setEditingHeader(false); load(); } else toast.error(t("wkSaveFailed"));
+  };
+  const toggleActive = async () => {
+    if (!w) return;
+    const res = await fetch(`/api/workers/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive: !w.isActive }) }).catch(() => null);
+    if (res?.ok) load();
+  };
+  const removeWorker = async () => {
+    if (!confirm(t("wkDeleteConfirm"))) return;
+    const res = await fetch(`/api/workers/${id}`, { method: "DELETE" });
+    const d = await res.json().catch(() => ({}));
+    toast.success(d.deactivated ? t("wkDeactivated") : t("wkDeleted"));
+    router.push("/workers");
+  };
+
+  if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
+  if (!w) return <div className="p-10 text-center text-gray-400">404</div>;
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <Link href="/workers" className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white mb-4">
+        <ArrowRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" /> {t("wdBack")}
+      </Link>
+
+      {/* Header */}
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
+        {!editingHeader ? (
+          <div className="flex items-center gap-4">
+            <Avatar color={w.color} name={w.name} size={56} />
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-bold truncate">{w.name}</h1>
+              <span className={cn("text-xs font-bold", w.isActive ? "text-emerald-600 dark:text-emerald-400" : "text-gray-400")}>
+                {w.isActive ? t("wkActive") : t("wkInactive")}
+              </span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button onClick={toggleActive} title={w.isActive ? t("wkDeactivate") : t("wkActivate")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Power className="w-4 h-4" /></button>
+              <button onClick={() => setEditingHeader(true)} title={t("edit")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Pencil className="w-4 h-4" /></button>
+              <button onClick={removeWorker} title={t("delete")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><Trash2 className="w-4 h-4" /></button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-4 flex-wrap">
+            <Avatar color={color} name={name || "?"} size={56} />
+            <div className="flex-1 min-w-[200px]">
+              <input value={name} onChange={(e) => setName(e.target.value)} className="field mb-2" />
+              <div className="flex flex-wrap gap-1.5">
+                {WORKER_COLORS.map((c) => <button key={c} onClick={() => setColor(c)} className={cn("w-6 h-6 rounded-lg", color === c && "ring-2 ring-offset-1 ring-gray-900 dark:ring-white")} style={{ background: c }} />)}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={saveHeader} className="inline-flex items-center gap-1 px-3 h-10 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold"><Check className="w-4 h-4" /> {t("save")}</button>
+              <button onClick={() => { setEditingHeader(false); setName(w.name); setColor(w.color); }} className="px-3 h-10 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 dark:text-gray-300">{t("cancel")}</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Documents */}
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
+        <h2 className="font-bold flex items-center gap-2 mb-4"><FileText className="w-5 h-5" /> {t("wdDocuments")}</h2>
+        <DocumentsEditor workerId={w.id} docs={w.documents} onChanged={load} t={t} dateLocale={dateLocale} />
+      </div>
+
+      {/* Notes */}
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5">
+        <h2 className="font-bold flex items-center gap-2 mb-3"><CalendarClock className="w-5 h-5" /> {t("wdNotes")}</h2>
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="field-textarea w-full resize-y" placeholder={t("wdNotesPh")} />
+        <button onClick={saveNotes} disabled={savingNotes} className="mt-3 inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold disabled:opacity-50">
+          {savingNotes ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {t("wdSaveNotes")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
+  workerId: string; docs: WDoc[]; onChanged: () => void; t: (k: TranslationKey) => string; dateLocale: string;
+}) {
+  const toast = useToast();
+  const [adding, setAdding] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState({ type: "passport", number: "", expiryDate: "", note: "" });
+  const [busy, setBusy] = useState(false);
+
+  const startAdd = () => { setEditId(null); setForm({ type: "passport", number: "", expiryDate: "", note: "" }); setAdding(true); };
+  const startEdit = (d: WDoc) => { setEditId(d.id); setForm({ type: d.type, number: d.number || "", expiryDate: toDateInput(d.expiryDate), note: d.note || "" }); setAdding(true); };
+  const cancel = () => { setAdding(false); setEditId(null); };
+
+  const save = async () => {
+    setBusy(true);
+    const res = editId
+      ? await fetch(`/api/workers/${workerId}/documents`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docId: editId, ...form }) }).catch(() => null)
+      : await fetch(`/api/workers/${workerId}/documents`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) { toast.success(t("wdDocSaved")); cancel(); onChanged(); } else toast.error(t("wkSaveFailed"));
+  };
+  const remove = async (d: WDoc) => {
+    if (!confirm(t("wdDeleteDocConfirm"))) return;
+    const res = await fetch(`/api/workers/${workerId}/documents?docId=${d.id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) { toast.success(t("wdDocDeleted")); onChanged(); }
+  };
+
+  return (
+    <div className="space-y-3">
+      {docs.length === 0 && !adding && <p className="text-sm text-gray-400">{t("wdNoDocs")}</p>}
+
+      {docs.map((d) => {
+        const left = daysUntil(d.expiryDate);
+        const tone = expiryTone(left);
+        return (
+          <div key={d.id} className="flex items-start justify-between gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-bold text-sm">{t(DOC_TYPE_KEY[d.type] || "wdTypeOther")}</span>
+                {d.number && <span className="text-xs text-gray-400 font-mono-en">#{d.number}</span>}
+                <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full", tone.cls)}>
+                  {t(tone.key)}{left !== null && left >= 0 && left <= 60 ? ` · ${left} ${t("wdDaysLeft")}` : ""}
+                </span>
+              </div>
+              <div className="text-xs text-gray-500 mt-1">
+                {d.expiryDate ? new Date(d.expiryDate).toLocaleDateString(dateLocale, { year: "numeric", month: "long", day: "numeric" }) : "—"}
+                {d.note ? ` · ${d.note}` : ""}
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button onClick={() => startEdit(d)} className="w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Pencil className="w-4 h-4" /></button>
+              <button onClick={() => remove(d)} className="w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><Trash2 className="w-4 h-4" /></button>
+            </div>
+          </div>
+        );
+      })}
+
+      {adding ? (
+        <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-bold text-gray-500 block mb-1">{t("wdType")}</label>
+              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="field w-full">
+                {DOC_TYPES.map((ty) => <option key={ty} value={ty}>{t(DOC_TYPE_KEY[ty])}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-500 block mb-1">{t("wdNumber")}</label>
+              <input value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} className="field w-full font-mono-en" />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-500 block mb-1">{t("wdExpiry")}</label>
+              <input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} className="field w-full font-mono-en" />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-500 block mb-1">{t("wdDocNote")}</label>
+              <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className="field w-full" />
+            </div>
+          </div>
+          <p className="text-[11px] text-gray-400 flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> {t("wdFileSoon")}</p>
+          <div className="flex gap-2">
+            <button onClick={save} disabled={busy} className="inline-flex items-center gap-1 px-4 h-10 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold disabled:opacity-50">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {t("wdSaveDoc")}
+            </button>
+            <button onClick={cancel} className="inline-flex items-center gap-1 px-3 h-10 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 dark:text-gray-300"><X className="w-4 h-4" /> {t("cancel")}</button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={startAdd} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+          <Plus className="w-4 h-4" /> {t("wdAddDoc")}
+        </button>
+      )}
+    </div>
+  );
+}

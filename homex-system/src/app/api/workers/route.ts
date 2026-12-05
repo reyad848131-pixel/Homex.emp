@@ -21,8 +21,15 @@ export async function GET(req: NextRequest) {
     const workers = await prisma.worker.findMany({
       where: all ? {} : { isActive: true },
       orderBy: [{ isActive: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+      include: { documents: { where: { expiryDate: { not: null } }, select: { expiryDate: true } } },
     });
-    return NextResponse.json(workers);
+    // Surface the soonest document expiry per worker so the list can flag it.
+    const out = workers.map(({ documents, ...rest }) => {
+      const dates = documents.map((d) => d.expiryDate!.getTime());
+      const soonest = dates.length ? Math.min(...dates) : null;
+      return { ...rest, soonestExpiry: soonest ? new Date(soonest).toISOString() : null };
+    });
+    return NextResponse.json(out);
   } catch (e) {
     console.error("API error [/api/workers]:", e);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

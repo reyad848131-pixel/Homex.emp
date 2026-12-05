@@ -7,7 +7,26 @@ function canManageWorkers(user: { role?: string } | null | undefined) {
   return userCan(String(user?.role || ""), "workers");
 }
 
-// PATCH: update a worker's name / colour / active state (managers only).
+// GET: one worker with their documents (for the worker profile page).
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getAuth();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!(await canManageWorkers(session.user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const { id } = await params;
+    const worker = await prisma.worker.findUnique({
+      where: { id },
+      include: { documents: { orderBy: { type: "asc" } } },
+    });
+    if (!worker) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json(worker);
+  } catch (e) {
+    console.error("API error [/api/workers/[id]] GET:", e);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  }
+}
+
+// PATCH: update a worker's name / colour / active state / notes (managers only).
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getAuth();
@@ -21,6 +40,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (typeof body.color === "string") data.color = body.color;
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
     if (Number.isFinite(body.sortOrder)) data.sortOrder = body.sortOrder;
+    if (typeof body.notes === "string") data.notes = body.notes.slice(0, 2000) || null;
 
     const worker = await prisma.worker.update({ where: { id }, data });
     return NextResponse.json(worker);
