@@ -41,6 +41,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
     if (Number.isFinite(body.sortOrder)) data.sortOrder = body.sortOrder;
     if (typeof body.notes === "string") data.notes = body.notes.slice(0, 2000) || null;
+    // Revert the profile photo back to coloured initials.
+    if (body.clearPhoto === true) { data.photoPublicId = null; data.photoResourceType = null; }
 
     const worker = await prisma.worker.update({ where: { id }, data });
     return NextResponse.json(worker);

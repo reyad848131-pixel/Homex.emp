@@ -89,6 +89,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         ...fileFields,
       },
     });
+
+    // Auto profile photo: a passport scan (image) becomes the worker's photo.
+    // Also honour an explicit "set as photo" request on any image scan.
+    const fMime = fileFields.fileMime as string | undefined;
+    const fPublicId = fileFields.filePublicId as string | undefined;
+    if (fPublicId && fMime?.startsWith("image/") && (type === "passport" || body.setAsPhoto === true)) {
+      await prisma.worker.update({
+        where: { id },
+        data: { photoPublicId: fPublicId, photoResourceType: (fileFields.fileResourceType as string) || "image" },
+      }).catch(() => {});
+    }
     return NextResponse.json(doc);
   } catch (e) {
     console.error("API error [worker documents POST]:", e);
@@ -114,6 +125,7 @@ export async function PATCH(req: NextRequest) {
     if (body.expiryDate !== undefined) data.expiryDate = parseExpiry(body.expiryDate);
     if (body.note !== undefined) data.note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null;
 
+    let uploaded: { filePublicId: string; fileResourceType: string; fileMime: string } | null = null;
     if (body.removeFile === true) {
       if (existing.filePublicId) await deleteDocument(existing.filePublicId, (existing.fileResourceType as "image" | "raw") || "image");
       data.filePublicId = null; data.fileResourceType = null; data.fileMime = null; data.fileName = null; data.fileBytes = null;
@@ -123,9 +135,34 @@ export async function PATCH(req: NextRequest) {
       // Upload of the replacement succeeded — now drop the old one.
       if (existing.filePublicId) await deleteDocument(existing.filePublicId, (existing.fileResourceType as "image" | "raw") || "image");
       Object.assign(data, r.fields!);
+      uploaded = { filePublicId: r.fields!.filePublicId as string, fileResourceType: r.fields!.fileResourceType as string, fileMime: r.fields!.fileMime as string };
     }
 
     const doc = await prisma.workerDocument.update({ where: { id: body.docId }, data });
+
+    // ── Keep the worker's profile photo in sync ──
+    // Resolve the document's file state AFTER this change.
+    const effType = (data.type as string) ?? existing.type;
+    const effPublicId = body.removeFile === true ? null : (uploaded?.filePublicId ?? existing.filePublicId);
+    const effResource = body.removeFile === true ? null : (uploaded?.fileResourceType ?? existing.fileResourceType);
+    const effMime = body.removeFile === true ? null : (uploaded?.fileMime ?? existing.fileMime);
+    const effIsImg = !!effMime?.startsWith("image/");
+
+    const worker = await prisma.worker.findUnique({ where: { id: existing.workerId }, select: { photoPublicId: true } });
+    let photoUpdate: { photoPublicId: string | null; photoResourceType: string | null } | null = null;
+
+    if (body.setAsPhoto === true && effIsImg && effPublicId) {
+      photoUpdate = { photoPublicId: effPublicId, photoResourceType: effResource };
+    } else if (uploaded && effIsImg && effType === "passport") {
+      // A (new) passport image auto-becomes the photo.
+      photoUpdate = { photoPublicId: effPublicId, photoResourceType: effResource };
+    }
+    // If the scan that WAS the worker's photo got removed/replaced, repoint or clear.
+    if (worker?.photoPublicId && existing.filePublicId && worker.photoPublicId === existing.filePublicId && existing.filePublicId !== effPublicId) {
+      photoUpdate = effIsImg && effPublicId ? { photoPublicId: effPublicId, photoResourceType: effResource } : { photoPublicId: null, photoResourceType: null };
+    }
+    if (photoUpdate) await prisma.worker.update({ where: { id: existing.workerId }, data: photoUpdate }).catch(() => {});
+
     return NextResponse.json(doc);
   } catch (e) {
     console.error("API error [worker documents PATCH]:", e);
@@ -141,7 +178,14 @@ export async function DELETE(req: NextRequest) {
     const docId = req.nextUrl.searchParams.get("docId");
     if (!docId) return NextResponse.json({ error: "docId required" }, { status: 400 });
     const doc = await prisma.workerDocument.findUnique({ where: { id: docId } });
-    if (doc?.filePublicId) await deleteDocument(doc.filePublicId, (doc.fileResourceType as "image" | "raw") || "image");
+    if (doc?.filePublicId) {
+      await deleteDocument(doc.filePublicId, (doc.fileResourceType as "image" | "raw") || "image");
+      // If this scan was the worker's profile photo, clear it.
+      await prisma.worker.updateMany({
+        where: { id: doc.workerId, photoPublicId: doc.filePublicId },
+        data: { photoPublicId: null, photoResourceType: null },
+      }).catch(() => {});
+    }
     await prisma.workerDocument.delete({ where: { id: docId } });
     return NextResponse.json({ deleted: true });
   } catch (e) {

@@ -77,6 +77,12 @@ const translations = {
   wdNeedsAttention: { ar: "تحتاج انتباه", en: "Needs attention" },
   wdOpenFull: { ar: "فتح بالحجم الكامل", en: "Open full size" },
   wdPreview: { ar: "معاينة", en: "Preview" },
+  wdUsePhoto: { ar: "استخدم كصورة الموظف", en: "Use as profile photo" },
+  wdPhotoSet: { ar: "تم تعيين صورة الموظف", en: "Profile photo set" },
+  wdIsPhoto: { ar: "صورة الموظف الحالية", en: "Current profile photo" },
+  wdRemovePhoto: { ar: "إزالة الصورة", en: "Remove photo" },
+  wdPhotoRemoved: { ar: "تمت إزالة الصورة", en: "Photo removed" },
+  wdPhotoHint: { ar: "الصورة تُقصّ تلقائياً على وجه الموظف من الجواز.", en: "The photo is auto-cropped to the worker's face from the passport." },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

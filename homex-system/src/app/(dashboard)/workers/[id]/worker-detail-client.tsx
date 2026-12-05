@@ -3,10 +3,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
+import { WorkerAvatar } from "@/components/worker-avatar";
 import { WORKER_COLORS, initials } from "@/lib/workers";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ interface WDoc {
   id: string; type: string; number: string | null; expiryDate: string | null; note: string | null;
   filePublicId: string | null; fileMime: string | null; fileName: string | null; fileBytes: number | null;
 }
-interface Worker { id: string; name: string; color: string; isActive: boolean; notes: string | null; documents: WDoc[]; }
+interface Worker { id: string; name: string; color: string; isActive: boolean; notes: string | null; photoPublicId: string | null; documents: WDoc[]; }
 
 const DOC_TYPES = ["passport", "resident_id", "visa", "labor_card", "other"] as const;
 const DOC_TYPE_KEY: Record<string, TranslationKey> = {
@@ -84,6 +85,10 @@ export function WorkerDetailClient({ id }: { id: string }) {
     toast.success(d.deactivated ? t("wkDeactivated") : t("wkDeleted"));
     router.push("/workers");
   };
+  const clearPhoto = async () => {
+    const res = await fetch(`/api/workers/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clearPhoto: true }) }).catch(() => null);
+    if (res?.ok) { toast.success(t("wdPhotoRemoved")); load(); }
+  };
 
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
   if (!w) return <div className="p-10 text-center text-gray-400">404</div>;
@@ -109,7 +114,7 @@ export function WorkerDetailClient({ id }: { id: string }) {
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
         {!editingHeader ? (
           <div className="flex items-center gap-4">
-            <Avatar color={w.color} name={w.name} size={56} />
+            <WorkerAvatar id={w.id} name={w.name} color={w.color} hasPhoto={!!w.photoPublicId} ver={w.photoPublicId?.slice(-10)} size={56} />
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold truncate">{w.name}</h1>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -136,6 +141,9 @@ export function WorkerDetailClient({ id }: { id: string }) {
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
+              {w.photoPublicId && (
+                <button onClick={clearPhoto} title={t("wdRemovePhoto")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><UserX className="w-4 h-4" /></button>
+              )}
               <button onClick={toggleActive} title={w.isActive ? t("wkDeactivate") : t("wkActivate")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Power className="w-4 h-4" /></button>
               <button onClick={() => setEditingHeader(true)} title={t("edit")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Pencil className="w-4 h-4" /></button>
               <button onClick={removeWorker} title={t("delete")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"><Trash2 className="w-4 h-4" /></button>
@@ -161,7 +169,7 @@ export function WorkerDetailClient({ id }: { id: string }) {
       {/* Documents */}
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
         <h2 className="font-bold flex items-center gap-2 mb-4"><FileText className="w-5 h-5" /> {t("wdDocuments")}</h2>
-        <DocumentsEditor workerId={w.id} docs={w.documents} onChanged={load} t={t} dateLocale={dateLocale} />
+        <DocumentsEditor workerId={w.id} docs={w.documents} photoPublicId={w.photoPublicId} onChanged={load} t={t} dateLocale={dateLocale} />
       </div>
 
       {/* Notes */}
@@ -176,8 +184,8 @@ export function WorkerDetailClient({ id }: { id: string }) {
   );
 }
 
-function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
-  workerId: string; docs: WDoc[]; onChanged: () => void; t: (k: TranslationKey) => string; dateLocale: string;
+function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLocale }: {
+  workerId: string; docs: WDoc[]; photoPublicId: string | null; onChanged: () => void; t: (k: TranslationKey) => string; dateLocale: string;
 }) {
   const toast = useToast();
   const [adding, setAdding] = useState(false);
@@ -244,6 +252,10 @@ function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
     const res = await fetch(`/api/workers/${workerId}/documents?docId=${d.id}`, { method: "DELETE" }).catch(() => null);
     if (res?.ok) { toast.success(t("wdDocDeleted")); onChanged(); }
   };
+  const useAsPhoto = async (d: WDoc) => {
+    const res = await fetch(`/api/workers/${workerId}/documents`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ docId: d.id, setAsPhoto: true }) }).catch(() => null);
+    if (res?.ok) { toast.success(t("wdPhotoSet")); onChanged(); }
+  };
   const fileUrl = (d: WDoc, download = false) => `/api/workers/${workerId}/documents/${d.id}/file${download ? "?download=1" : ""}`;
 
   return (
@@ -296,6 +308,18 @@ function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
                     className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
                     <Download className="w-3.5 h-3.5" /> {t("wdDownload")}
                   </a>
+                  {isImg && (
+                    d.filePublicId === photoPublicId ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <UserRound className="w-3.5 h-3.5" /> {t("wdIsPhoto")}
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => useAsPhoto(d)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
+                        <UserRound className="w-3.5 h-3.5" /> {t("wdUsePhoto")}
+                      </button>
+                    )
+                  )}
                   {isPdf && <span className="text-[11px] font-bold text-gray-400">{t("wdFilePdf")}</span>}
                 </div>
               )}

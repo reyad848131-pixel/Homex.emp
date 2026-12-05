@@ -81,3 +81,18 @@ export function signedDocumentUrl(publicId: string, resourceType: DocResourceTyp
   ensure();
   return cloudinary.url(publicId, { resource_type: resourceType, type: "authenticated", sign_url: true, secure: true });
 }
+
+// A signed, face-cropped square derived from a document scan — used as the
+// worker's profile photo. Cloudinary's built-in face detection centres the crop
+// on the face; if none is found it falls back to the image centre. Only works on
+// image resources (not PDFs). Served through the private avatar proxy.
+export function signedFaceAvatarUrl(publicId: string, size = 256): string {
+  ensure();
+  return cloudinary.url(publicId, {
+    resource_type: "image",
+    type: "authenticated",
+    sign_url: true,
+    secure: true,
+    transformation: [{ width: size, height: size, crop: "thumb", gravity: "face", quality: "auto:good" }],
+  });
+}

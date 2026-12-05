@@ -6,6 +6,7 @@ import { HardHat, Plus, Check, ChevronLeft, AlertTriangle, Clock } from "lucide-
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/lib/i18n";
 import { WORKER_COLORS, initials } from "@/lib/workers";
+import { WorkerAvatar } from "@/components/worker-avatar";
 import { cn } from "@/lib/utils";
 
 interface Worker {
@@ -15,6 +16,7 @@ interface Worker {
   isActive: boolean;
   sortOrder: number;
   soonestExpiry?: string | null;
+  photoPublicId?: string | null;
 }
 
 function Avatar({ color, name, size = 40 }: { color: string; name: string; size?: number }) {
@@ -139,7 +141,7 @@ export default function WorkersPage() {
                 "group bg-white dark:bg-gray-800 border rounded-xl p-4 flex items-center gap-3 transition-all hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm",
                 w.isActive ? "border-gray-200 dark:border-gray-700" : "border-gray-200 dark:border-gray-700 opacity-55"
               )}>
-                <Avatar color={w.color} name={w.name} />
+                <WorkerAvatar id={w.id} name={w.name} color={w.color} hasPhoto={!!w.photoPublicId} ver={w.photoPublicId?.slice(-10)} />
                 <div className="flex-1 min-w-0">
                   <div className="font-bold truncate">{w.name}</div>
                   <div className="flex items-center gap-2 mt-0.5">

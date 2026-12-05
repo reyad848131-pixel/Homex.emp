@@ -596,6 +596,12 @@ model Worker {
   isActive  Boolean  @default(true) @map("is_active")
   sortOrder Int      @default(0) @map("sort_order")
   notes     String?  // HR notes / reminders for this worker
+  // Profile photo: derived (face-cropped) from one of the worker's document
+  // scans (normally the passport). We store the SOURCE scan's identifiers and
+  // crop to the face on the fly via the private avatar proxy — the face is never
+  // served from a public URL.
+  photoPublicId     String? @map("photo_public_id")
+  photoResourceType String? @map("photo_resource_type")
   createdAt DateTime @default(now()) @map("created_at")
 
   tasks ItemTask[]
