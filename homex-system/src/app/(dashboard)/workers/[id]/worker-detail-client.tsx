@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
 import { WorkerAvatar } from "@/components/worker-avatar";
+import { ImageEditor } from "@/components/image-editor";
 import { WORKER_COLORS, initials } from "@/lib/workers";
 import { cn } from "@/lib/utils";
 
@@ -349,6 +350,8 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
   const [removeBack, setRemoveBack] = useState(false);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Image pending review in the crop/rotate editor before it becomes the file.
+  const [editing, setEditing] = useState<{ dataUrl: string; name: string; side: "front" | "back" } | null>(null);
 
   const resetFile = () => { setFile(null); setBack(null); setHadFile(false); setHadBack(false); setRemoveFile(false); setRemoveBack(false); };
   const startAdd = () => { setEditId(null); setForm({ type: "passport", number: "", expiryDate: "", note: "" }); resetFile(); setAdding(true); };
@@ -379,10 +382,19 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
         });
       }
       if (dataUrl.length > 4.3 * 1024 * 1024) { toast.error(t("wdFileTooLarge")); return; }
-      if (side === "back") { setBack({ dataUrl, name: f.name }); setRemoveBack(false); }
+      // Images go through the crop/rotate editor first; PDFs are set directly.
+      if (isImage) { setEditing({ dataUrl, name: f.name, side }); }
+      else if (side === "back") { setBack({ dataUrl, name: f.name }); setRemoveBack(false); }
       else { setFile({ dataUrl, name: f.name }); setRemoveFile(false); }
     } catch { toast.error(t("wkSaveFailed")); }
     finally { setReading(false); }
+  };
+
+  const commitEdited = (dataUrl: string) => {
+    if (!editing) return;
+    if (editing.side === "back") { setBack({ dataUrl, name: editing.name }); setRemoveBack(false); }
+    else { setFile({ dataUrl, name: editing.name }); setRemoveFile(false); }
+    setEditing(null);
   };
 
   const save = async () => {
@@ -601,6 +613,14 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
         <button onClick={startAdd} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50">
           <Plus className="w-4 h-4" /> {t("wdAddDoc")}
         </button>
+      )}
+
+      {editing && (
+        <ImageEditor
+          src={editing.dataUrl}
+          onApply={commitEdited}
+          onUseOriginal={() => commitEdited(editing.dataUrl)}
+        />
       )}
     </div>
   );

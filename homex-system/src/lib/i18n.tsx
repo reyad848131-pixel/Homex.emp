@@ -95,6 +95,9 @@ const translations = {
   wiEmpty: { ar: "غير مُسجّل", en: "Not set" },
   wiYears: { ar: "سنة", en: "yrs" },
   // Front / back + renewal history
+  ieApply: { ar: "تطبيق", en: "Apply" },
+  ieSkip: { ar: "بدون تعديل", en: "Use as-is" },
+  ieReset: { ar: "إعادة تعيين", en: "Reset" },
   wdFront: { ar: "الوجه الأمامي", en: "Front" },
   wdBack2: { ar: "الوجه الخلفي (اختياري)", en: "Back (optional)" },
   wdHistory: { ar: "سجل التجديدات", en: "Renewal history" },
