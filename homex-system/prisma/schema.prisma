@@ -645,6 +645,9 @@ model WorkerDocument {
   fileBackMime         String? @map("file_back_mime")
   fileBackName         String? @map("file_back_name")
   fileBackBytes        Int?    @map("file_back_bytes")
+  // Staged expiry reminders: 0=none, 1=≤60d, 2=≤30d, 3=≤7d, 4=expired. Reset to
+  // 0 whenever the expiry changes (a renewal), so reminders fire again.
+  notifyStage  Int       @default(0) @map("notify_stage")
   createdBy    String?   @map("created_by")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")

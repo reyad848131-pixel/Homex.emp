@@ -5,6 +5,7 @@ import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { displayName } from "@/lib/translit";
 import { formatCurrency } from "@/lib/utils";
 import { FileText, FilePlus, Users, TrendingUp, Clock, ArrowUpRight, AlertTriangle, Camera, CalendarClock, Inbox } from "lucide-react";
+import { WorkerDocsAlert } from "@/components/worker-docs-alert";
 
 const STATUS_KEYS: Record<string, TranslationKey> = {
   draft: "statusDraft",
@@ -139,6 +140,8 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           <ArrowUpRight className="w-5 h-5 text-red-500 shrink-0" />
         </Link>
       )}
+
+      <WorkerDocsAlert />
 
       {data.newLeadsCount > 0 && (
         <Link href="/leads"

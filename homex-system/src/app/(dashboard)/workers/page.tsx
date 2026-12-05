@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { HardHat, Plus, Check, ChevronLeft, AlertTriangle, Clock } from "lucide-react";
+import { HardHat, Plus, Check, ChevronLeft, AlertTriangle, Clock, ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/lib/i18n";
 import { WORKER_COLORS, initials } from "@/lib/workers";
@@ -48,8 +48,15 @@ export default function WorkersPage() {
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>(WORKER_COLORS[0]);
   const [saving, setSaving] = useState(false);
+  const [alertCount, setAlertCount] = useState(0);
   const toast = useToast();
   const { t } = useI18n();
+
+  useEffect(() => {
+    fetch("/api/workers/compliance?summary=1").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d) setAlertCount((d.expired || 0) + (d.soon || 0));
+    }).catch(() => {});
+  }, []);
 
   const load = () => {
     setLoading(true);
@@ -99,9 +106,15 @@ export default function WorkersPage() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><HardHat className="w-6 h-6" /> {t("workers")}</h1>
           <p className="text-sm text-gray-500 mt-1">{t("wkSubtitle")}</p>
         </div>
-        <button onClick={openNew} className="inline-flex items-center gap-2 px-4 h-11 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold">
-          <Plus className="w-4 h-4" /> {t("wkAdd")}
-        </button>
+        <div className="flex items-center gap-2">
+          <Link href="/workers/compliance" className="inline-flex items-center gap-2 px-4 h-11 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 relative">
+            <ShieldAlert className="w-4 h-4" /> {t("wcNav")}
+            {alertCount > 0 && <span className="absolute -top-1.5 -end-1.5 min-w-5 h-5 px-1 grid place-items-center rounded-full bg-red-600 text-white text-[11px] font-bold">{alertCount}</span>}
+          </Link>
+          <button onClick={openNew} className="inline-flex items-center gap-2 px-4 h-11 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold">
+            <Plus className="w-4 h-4" /> {t("wkAdd")}
+          </button>
+        </div>
       </div>
 
       {showForm && (

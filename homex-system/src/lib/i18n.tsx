@@ -100,6 +100,17 @@ const translations = {
   wdHistory: { ar: "سجل التجديدات", en: "Renewal history" },
   wdWasNumber: { ar: "كان الرقم", en: "was no." },
   wdWasExpiry: { ar: "كان ينتهي", en: "expired" },
+  // Compliance board
+  wcTitle: { ar: "تنبيهات مستندات العمال", en: "Worker document alerts" },
+  wcSubtitle: { ar: "المستندات المنتهية أو القريبة من الانتهاء", en: "Expired or soon-to-expire documents" },
+  wcAll: { ar: "الكل", en: "All" },
+  wcNoneGood: { ar: "لا توجد مستندات منتهية أو قريبة 👍", en: "No expired or expiring documents 👍" },
+  wcWorker: { ar: "العامل", en: "Worker" },
+  wcDocument: { ar: "المستند", en: "Document" },
+  wcExpiryCol: { ar: "ينتهي", en: "Expires" },
+  wcStatusCol: { ar: "الحالة", en: "Status" },
+  wcOverdueDays: { ar: "متأخر", en: "overdue" },
+  wcNav: { ar: "تنبيهات المستندات", en: "Document alerts" },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

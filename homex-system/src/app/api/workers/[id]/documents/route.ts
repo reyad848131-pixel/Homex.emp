@@ -179,6 +179,8 @@ export async function PATCH(req: NextRequest) {
         data: { documentId: existing.id, workerId: existing.workerId, oldNumber: existing.number, oldExpiry: existing.expiryDate, changedBy: g.user.id },
       }).catch(() => {});
     }
+    // A changed expiry is a renewal — re-arm staged reminders.
+    if (newExpMs !== oldExpMs) data.notifyStage = 0;
 
     const doc = await prisma.workerDocument.update({ where: { id: body.docId }, data });
 
