@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { userCan } from "@/lib/permissions";
 import { uploadDocument, deleteDocument, cloudinaryReady } from "@/lib/cloudinary";
+import { canAccessWorkerDocs, workerDocsAllowIds } from "@/lib/worker-docs-access";
 
 export const runtime = "nodejs";
 
@@ -15,10 +16,15 @@ const MAX_FILE_B64 = Math.floor(4.3 * 1024 * 1024);
 async function guard() {
   const session = await getAuth();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (!userCan(String((session.user as { role?: string })?.role || ""), "workers")) {
+  const user = session.user as { id: string; role?: string };
+  const role = String(user?.role || "");
+  if (!(await userCan(role, "workers"))) {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
-  return { user: session.user as { id: string } };
+  if (!canAccessWorkerDocs(role, user.id, await workerDocsAllowIds())) {
+    return { error: NextResponse.json({ error: "Forbidden", code: "no_doc_access" }, { status: 403 }) };
+  }
+  return { user };
 }
 
 function parseExpiry(v: unknown): Date | null {

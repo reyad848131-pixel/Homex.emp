@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
 import { signedFaceAvatarUrl, cloudinaryReady } from "@/lib/cloudinary";
+import { canAccessWorkerDocs, workerDocsAllowIds } from "@/lib/worker-docs-access";
 
 export const runtime = "nodejs";
 
@@ -16,7 +17,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (!userCan(String((session.user as { role?: string })?.role || ""), "workers")) {
+    const user = session.user as { id: string; role?: string };
+    const role = String(user?.role || "");
+    if (!(await userCan(role, "workers"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!canAccessWorkerDocs(role, user.id, await workerDocsAllowIds())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

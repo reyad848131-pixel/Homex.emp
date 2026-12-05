@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
+import { canAccessWorkerDocs, workerDocsAllowIds } from "@/lib/worker-docs-access";
 
 function canManageWorkers(user: { role?: string } | null | undefined) {
   return userCan(String(user?.role || ""), "workers");
@@ -19,10 +20,19 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       include: { documents: { orderBy: { type: "asc" }, include: { history: { orderBy: { changedAt: "desc" }, take: 20 } } } },
     });
     if (!worker) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const user = session.user as { id: string; role?: string };
+    const role = String(user?.role || "");
     // Salary is only visible to users with the financials permission.
-    const canSeeSalary = await userCan(String((session.user as { role?: string })?.role || ""), "financials");
-    const out = canSeeSalary ? worker : { ...worker, salary: null };
-    return NextResponse.json({ ...out, canSeeSalary });
+    const canSeeSalary = await userCan(role, "financials");
+    // Documents (scans/photos) require the document-access grant.
+    const canDocs = canAccessWorkerDocs(role, user.id, await workerDocsAllowIds());
+    const out = {
+      ...worker,
+      salary: canSeeSalary ? worker.salary : null,
+      documents: canDocs ? worker.documents : [],
+      photoPublicId: canDocs ? worker.photoPublicId : null,
+    };
+    return NextResponse.json({ ...out, canSeeSalary, canDocs });
   } catch (e) {
     console.error("API error [/api/workers/[id]] GET:", e);
     return NextResponse.json({ error: "Server error" }, { status: 500 });

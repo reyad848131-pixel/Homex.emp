@@ -3,6 +3,8 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
 import { signedDocumentUrl, cloudinaryReady } from "@/lib/cloudinary";
+import { canAccessWorkerDocs, workerDocsAllowIds } from "@/lib/worker-docs-access";
+import { logAction } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -19,7 +21,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (!userCan(String((session.user as { role?: string })?.role || ""), "workers")) {
+    const user = session.user as { id: string; role?: string };
+    const role = String(user?.role || "");
+    if (!(await userCan(role, "workers"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!canAccessWorkerDocs(role, user.id, await workerDocsAllowIds())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -44,8 +49,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
     const buf = await upstream.arrayBuffer();
 
-    const mime = fileMime || upstream.headers.get("content-type") || "application/octet-stream";
     const download = req.nextUrl.searchParams.get("download") === "1";
+    // Audit trail: record who opened/downloaded which worker document.
+    await logAction(user.id, download ? "worker_doc_download" : "worker_doc_view", "worker_document", docId, `${doc.type}${back ? "/back" : ""}`).catch(() => {});
+
+    const mime = fileMime || upstream.headers.get("content-type") || "application/octet-stream";
     const ext = mime === "application/pdf" ? "pdf" : (mime.split("/")[1] || "bin");
     const safeName = (fileName || `${doc.type}${back ? "-back" : ""}.${ext}`).replace(/[^\w.\-]+/g, "_");
 

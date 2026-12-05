@@ -21,7 +21,7 @@ interface WDoc {
 interface Worker {
   id: string; name: string; color: string; isActive: boolean; notes: string | null; photoPublicId: string | null;
   nationality: string | null; birthDate: string | null; startDate: string | null; phone: string | null; jobTitle: string | null;
-  salary: number | null; canSeeSalary?: boolean;
+  salary: number | null; canSeeSalary?: boolean; canDocs?: boolean;
   documents: WDoc[];
 }
 
@@ -193,11 +193,13 @@ export function WorkerDetailClient({ id }: { id: string }) {
       {/* Worker info (HR) */}
       <WorkerInfo w={w} onSaved={load} t={t} dateLocale={dateLocale} />
 
-      {/* Documents */}
-      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
-        <h2 className="font-bold flex items-center gap-2 mb-4"><FileText className="w-5 h-5" /> {t("wdDocuments")}</h2>
-        <DocumentsEditor workerId={w.id} docs={w.documents} photoPublicId={w.photoPublicId} onChanged={load} t={t} dateLocale={dateLocale} />
-      </div>
+      {/* Documents (hidden for users without document access) */}
+      {w.canDocs !== false && (
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
+          <h2 className="font-bold flex items-center gap-2 mb-4"><FileText className="w-5 h-5" /> {t("wdDocuments")}</h2>
+          <DocumentsEditor workerId={w.id} docs={w.documents} photoPublicId={w.photoPublicId} onChanged={load} t={t} dateLocale={dateLocale} />
+        </div>
+      )}
 
       {/* Notes */}
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5">

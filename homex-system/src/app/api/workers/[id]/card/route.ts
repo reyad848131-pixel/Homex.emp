@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { userCan } from "@/lib/permissions";
+import { canAccessWorkerDocs, workerDocsAllowIds } from "@/lib/worker-docs-access";
 import { loadBrand, esc } from "@/lib/pdf-brand";
 import { getLocale } from "@/lib/i18n-server";
 import { signedFaceAvatarUrl, cloudinaryReady } from "@/lib/cloudinary";
@@ -41,6 +42,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const w = await prisma.worker.findUnique({ where: { id }, include: { documents: { orderBy: { type: "asc" } } } });
     if (!w) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    // Document scans/photo require the document-access grant; HR info does not.
+    const canDocs = canAccessWorkerDocs(role, (session.user as { id: string }).id, await workerDocsAllowIds());
+    if (!canDocs) { w.documents = []; w.photoPublicId = null; }
 
     const locale = await getLocale();
     const en = locale === "en";
