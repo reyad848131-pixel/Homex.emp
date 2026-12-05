@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
@@ -88,6 +88,17 @@ export function WorkerDetailClient({ id }: { id: string }) {
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
   if (!w) return <div className="p-10 text-center text-gray-400">404</div>;
 
+  // Overall document health: 0 = expired, 1 = expiring soon, 2 = all valid.
+  const docs = w.documents || [];
+  let worst = 2;
+  for (const d of docs) {
+    const dd = daysUntil(d.expiryDate);
+    if (dd === null) continue;
+    if (dd < 0) worst = Math.min(worst, 0);
+    else if (dd <= 60) worst = Math.min(worst, 1);
+  }
+  const summary = { count: docs.length, worst };
+
   return (
     <div className="max-w-3xl mx-auto">
       <Link href="/workers" className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white mb-4">
@@ -101,9 +112,28 @@ export function WorkerDetailClient({ id }: { id: string }) {
             <Avatar color={w.color} name={w.name} size={56} />
             <div className="flex-1 min-w-0">
               <h1 className="text-xl font-bold truncate">{w.name}</h1>
-              <span className={cn("text-xs font-bold", w.isActive ? "text-emerald-600 dark:text-emerald-400" : "text-gray-400")}>
-                {w.isActive ? t("wkActive") : t("wkInactive")}
-              </span>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <span className={cn("text-xs font-bold", w.isActive ? "text-emerald-600 dark:text-emerald-400" : "text-gray-400")}>
+                  {w.isActive ? t("wkActive") : t("wkInactive")}
+                </span>
+                {summary.count > 0 && (
+                  <>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                      <FileText className="w-3 h-3" /> {summary.count} {t("wdDocsCount")}
+                    </span>
+                    {summary.worst <= 1 ? (
+                      <span className={cn("inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full",
+                        summary.worst === 0 ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300")}>
+                        <AlertTriangle className="w-3 h-3" /> {t("wdNeedsAttention")}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <Check className="w-3 h-3" /> {t("wdAllValid")}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button onClick={toggleActive} title={w.isActive ? t("wkDeactivate") : t("wkActivate")} className="w-9 h-9 grid place-items-center rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"><Power className="w-4 h-4" /></button>
@@ -223,9 +253,28 @@ function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
       {docs.map((d) => {
         const left = daysUntil(d.expiryDate);
         const tone = expiryTone(left);
+        const isImg = d.filePublicId && d.fileMime?.startsWith("image/");
+        const isPdf = d.filePublicId && d.fileMime === "application/pdf";
         return (
-          <div key={d.id} className="flex items-start justify-between gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
-            <div className="min-w-0">
+          <div key={d.id} className="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+            {/* Thumbnail / file icon */}
+            {d.filePublicId ? (
+              <a href={fileUrl(d)} target="_blank" rel="noopener noreferrer" title={t("wdOpenFull")}
+                className="shrink-0 w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 grid place-items-center bg-gray-50 dark:bg-gray-900/40">
+                {isImg ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={fileUrl(d)} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <FileText className="w-6 h-6 text-gray-400" />
+                )}
+              </a>
+            ) : (
+              <div className="shrink-0 w-14 h-14 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 grid place-items-center text-gray-300 dark:text-gray-600">
+                <Paperclip className="w-5 h-5" />
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-sm">{t(DOC_TYPE_KEY[d.type] || "wdTypeOther")}</span>
                 {d.number && <span className="text-xs text-gray-400 font-mono-en">#{d.number}</span>}
@@ -239,10 +288,6 @@ function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
               </div>
               {d.filePublicId && (
                 <div className="flex items-center gap-2 mt-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500">
-                    <Paperclip className="w-3.5 h-3.5" />
-                    {d.fileMime === "application/pdf" ? t("wdFilePdf") : t("wdFileImage")}
-                  </span>
                   <a href={fileUrl(d)} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
                     <Eye className="w-3.5 h-3.5" /> {t("wdView")}
@@ -251,6 +296,7 @@ function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
                     className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
                     <Download className="w-3.5 h-3.5" /> {t("wdDownload")}
                   </a>
+                  {isPdf && <span className="text-[11px] font-bold text-gray-400">{t("wdFilePdf")}</span>}
                 </div>
               )}
             </div>
@@ -296,19 +342,32 @@ function DocumentsEditor({ workerId, docs, onChanged, t, dateLocale }: {
               <div className="flex items-center gap-3 flex-wrap">
                 <a href={`/api/workers/${workerId}/documents/${editId}/file`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-200 hover:underline"><Eye className="w-3.5 h-3.5" /> {t("wdView")}</a>
                 <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
+                  <Camera className="w-3.5 h-3.5" /> {t("wdCapture")}
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
+                </label>
+                <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
                   <Pencil className="w-3.5 h-3.5" /> {t("wdReplaceFile")}
                   <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
                 </label>
                 <button type="button" onClick={() => setRemoveFile(true)} className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /> {t("wdRemoveFile")}</button>
               </div>
             ) : (
-              <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-dashed cursor-pointer text-xs font-bold",
-                reading ? "opacity-60 pointer-events-none" : "", "border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800")}>
-                {reading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Paperclip className="w-3.5 h-3.5" />}
-                {reading ? t("wdUploading") : t("wdAttach")}
-                <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
-                {removeFile && <span className="text-red-500">({t("wdRemoveFile")})</span>}
-              </label>
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Take a photo straight from the device camera (rear camera on phones). */}
+                <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg cursor-pointer text-xs font-bold text-white bg-gray-900 dark:bg-white dark:text-gray-900",
+                  reading ? "opacity-60 pointer-events-none" : "")}>
+                  {reading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                  {t("wdCapture")}
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
+                </label>
+                <label className={cn("inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-dashed cursor-pointer text-xs font-bold",
+                  reading ? "opacity-60 pointer-events-none" : "", "border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800")}>
+                  <Paperclip className="w-3.5 h-3.5" />
+                  {t("wdAttach")}
+                  <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0])} />
+                </label>
+                {removeFile && <span className="text-[11px] font-bold text-red-500">({t("wdRemoveFile")})</span>}
+              </div>
             )}
             <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-2"><Lock className="w-3 h-3" /> {t("wdFilePrivate")}</p>
           </div>

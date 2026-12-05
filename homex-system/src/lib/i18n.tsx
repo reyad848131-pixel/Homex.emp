@@ -71,6 +71,12 @@ const translations = {
   wdNoStorage: { ar: "خدمة التخزين غير مربوطة بعد.", en: "Storage service not connected yet." },
   wdFilePdf: { ar: "ملف PDF", en: "PDF file" },
   wdFileImage: { ar: "صورة", en: "Image" },
+  wdCapture: { ar: "التقط بالكاميرا", en: "Take photo" },
+  wdDocsCount: { ar: "وثيقة", en: "docs" },
+  wdAllValid: { ar: "كل الوثائق سارية", en: "All documents valid" },
+  wdNeedsAttention: { ar: "تحتاج انتباه", en: "Needs attention" },
+  wdOpenFull: { ar: "فتح بالحجم الكامل", en: "Open full size" },
+  wdPreview: { ar: "معاينة", en: "Preview" },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },
