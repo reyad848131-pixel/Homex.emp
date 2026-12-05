@@ -616,8 +616,15 @@ model WorkerDocument {
   number       String?   // document number (optional)
   expiryDate   DateTime? @map("expiry_date")
   note         String?
-  fileUrl      String?   @map("file_url")      // set when a scan is attached
-  filePublicId String?   @map("file_public_id")
+  // Attached scan: stored PRIVATELY on Cloudinary (type=authenticated). We keep
+  // only the identifiers — never a public URL. The bytes are served through a
+  // permission-gated proxy route that signs a short-lived delivery URL.
+  fileUrl          String?   @map("file_url")      // legacy/unused for private docs
+  filePublicId     String?   @map("file_public_id")
+  fileResourceType String?   @map("file_resource_type") // image | raw
+  fileMime         String?   @map("file_mime")
+  fileName         String?   @map("file_name")
+  fileBytes        Int?      @map("file_bytes")
   createdBy    String?   @map("created_by")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")

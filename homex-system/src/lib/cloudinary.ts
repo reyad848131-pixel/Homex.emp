@@ -40,3 +40,44 @@ export async function deletePhoto(publicId: string): Promise<void> {
   try { await cloudinary.uploader.destroy(publicId, { resource_type: "image" }); }
   catch (e) { console.error("Cloudinary destroy failed:", e); }
 }
+
+// ── Private worker documents (passport / ID scans) ──────────────────────────
+// These are SENSITIVE. They are uploaded as type="authenticated", so Cloudinary
+// refuses to serve them from any plain/public URL — a valid signature (which
+// only our server can produce with the API secret) is required. We store just
+// the identifiers in the DB, never a usable URL, and stream the bytes back
+// through a permission-gated proxy route.
+
+type DocResourceType = "image" | "raw" | "video";
+
+export async function uploadDocument(
+  dataUrl: string,
+  folder = "homex/worker-docs",
+): Promise<{ publicId: string; resourceType: DocResourceType; bytes: number; format?: string }> {
+  if (!ensure()) throw new Error("Cloudinary not configured");
+  const res = await cloudinary.uploader.upload(dataUrl, {
+    folder,
+    resource_type: "auto",
+    type: "authenticated", // private — not reachable without a signed URL
+  });
+  return {
+    publicId: res.public_id,
+    resourceType: res.resource_type as DocResourceType,
+    bytes: res.bytes,
+    format: res.format,
+  };
+}
+
+export async function deleteDocument(publicId: string, resourceType: DocResourceType = "image"): Promise<void> {
+  if (!ensure()) return;
+  try { await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type: "authenticated" }); }
+  catch (e) { console.error("Cloudinary doc destroy failed:", e); }
+}
+
+// A signed, authenticated delivery URL. Only valid because it carries a
+// signature generated with the API secret — the server fetches it and proxies
+// the bytes; it is never handed to the browser.
+export function signedDocumentUrl(publicId: string, resourceType: DocResourceType = "image"): string {
+  ensure();
+  return cloudinary.url(publicId, { resource_type: resourceType, type: "authenticated", sign_url: true, secure: true });
+}
