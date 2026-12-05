@@ -111,6 +111,10 @@ const translations = {
   wcStatusCol: { ar: "الحالة", en: "Status" },
   wcOverdueDays: { ar: "متأخر", en: "overdue" },
   wcNav: { ar: "تنبيهات المستندات", en: "Document alerts" },
+  // Print / export
+  wfPrintFile: { ar: "طباعة الملف", en: "Print file" },
+  wfBadge: { ar: "بطاقة تعريف", en: "ID badge" },
+  wfCsv: { ar: "تصدير CSV", en: "Export CSV" },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

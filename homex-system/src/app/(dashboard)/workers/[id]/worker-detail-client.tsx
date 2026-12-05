@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard, History } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard, History, Printer } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
@@ -172,6 +172,22 @@ export function WorkerDetailClient({ id }: { id: string }) {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Print / export toolbar */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        <a href={`/api/workers/${w.id}/card`} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+          <Printer className="w-4 h-4" /> {t("wfPrintFile")}
+        </a>
+        <a href={`/api/workers/${w.id}/card?badge=1`} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+          <IdCard className="w-4 h-4" /> {t("wfBadge")}
+        </a>
+        <a href={`/api/workers/${w.id}/card?format=csv`}
+          className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+          <Download className="w-4 h-4" /> {t("wfCsv")}
+        </a>
       </div>
 
       {/* Worker info (HR) */}
