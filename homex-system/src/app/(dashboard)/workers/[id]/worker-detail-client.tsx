@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
@@ -15,7 +15,12 @@ interface WDoc {
   id: string; type: string; number: string | null; expiryDate: string | null; note: string | null;
   filePublicId: string | null; fileMime: string | null; fileName: string | null; fileBytes: number | null;
 }
-interface Worker { id: string; name: string; color: string; isActive: boolean; notes: string | null; photoPublicId: string | null; documents: WDoc[]; }
+interface Worker {
+  id: string; name: string; color: string; isActive: boolean; notes: string | null; photoPublicId: string | null;
+  nationality: string | null; birthDate: string | null; startDate: string | null; phone: string | null; jobTitle: string | null;
+  salary: number | null; canSeeSalary?: boolean;
+  documents: WDoc[];
+}
 
 const DOC_TYPES = ["passport", "resident_id", "visa", "labor_card", "other"] as const;
 const DOC_TYPE_KEY: Record<string, TranslationKey> = {
@@ -166,6 +171,9 @@ export function WorkerDetailClient({ id }: { id: string }) {
         )}
       </div>
 
+      {/* Worker info (HR) */}
+      <WorkerInfo w={w} onSaved={load} t={t} dateLocale={dateLocale} />
+
       {/* Documents */}
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
         <h2 className="font-bold flex items-center gap-2 mb-4"><FileText className="w-5 h-5" /> {t("wdDocuments")}</h2>
@@ -180,6 +188,101 @@ export function WorkerDetailClient({ id }: { id: string }) {
           {savingNotes ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {t("wdSaveNotes")}
         </button>
       </div>
+    </div>
+  );
+}
+
+function WorkerInfo({ w, onSaved, t, dateLocale }: {
+  w: Worker; onSaved: () => void; t: (k: TranslationKey) => string; dateLocale: string;
+}) {
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({
+    nationality: w.nationality || "", phone: w.phone || "", jobTitle: w.jobTitle || "",
+    birthDate: toDateInput(w.birthDate), startDate: toDateInput(w.startDate),
+    salary: w.salary != null ? String(w.salary) : "",
+  });
+  const start = () => {
+    setF({
+      nationality: w.nationality || "", phone: w.phone || "", jobTitle: w.jobTitle || "",
+      birthDate: toDateInput(w.birthDate), startDate: toDateInput(w.startDate),
+      salary: w.salary != null ? String(w.salary) : "",
+    });
+    setEditing(true);
+  };
+  const save = async () => {
+    setBusy(true);
+    const body: Record<string, unknown> = {
+      nationality: f.nationality, phone: f.phone, jobTitle: f.jobTitle,
+      birthDate: f.birthDate || null, startDate: f.startDate || null,
+    };
+    if (w.canSeeSalary) body.salary = f.salary === "" ? null : f.salary;
+    const res = await fetch(`/api/workers/${w.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) { toast.success(t("wiSaved")); setEditing(false); onSaved(); } else toast.error(t("wkSaveFailed"));
+  };
+
+  const fmtDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(dateLocale, { year: "numeric", month: "long", day: "numeric" }) : null;
+  const age = (iso: string | null) => {
+    if (!iso) return null;
+    const d = new Date(iso); const now = new Date();
+    let a = now.getFullYear() - d.getFullYear();
+    if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) a--;
+    return a >= 0 && a < 120 ? a : null;
+  };
+
+  const Row = ({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) => (
+    <div className="flex items-center gap-2 py-1.5">
+      <span className="text-gray-400 shrink-0">{icon}</span>
+      <span className="text-xs font-bold text-gray-500 w-28 shrink-0">{label}</span>
+      <span className="text-sm font-semibold truncate">{value || <span className="text-gray-300 dark:text-gray-600 font-normal">{t("wiEmpty")}</span>}</span>
+    </div>
+  );
+
+  return (
+    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 mb-5">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-bold flex items-center gap-2"><IdCard className="w-5 h-5" /> {t("wiTitle")}</h2>
+        {!editing && <button onClick={start} className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white"><Pencil className="w-3.5 h-3.5" /> {t("edit")}</button>}
+      </div>
+
+      {!editing ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+          <Row icon={<Globe className="w-4 h-4" />} label={t("wiNationality")} value={w.nationality} />
+          <Row icon={<Phone className="w-4 h-4" />} label={t("wiPhone")} value={w.phone ? <span className="font-mono-en" dir="ltr">{w.phone}</span> : null} />
+          <Row icon={<Briefcase className="w-4 h-4" />} label={t("wiJobTitle")} value={w.jobTitle} />
+          <Row icon={<Cake className="w-4 h-4" />} label={t("wiBirthDate")} value={w.birthDate ? <>{fmtDate(w.birthDate)}{age(w.birthDate) != null ? <span className="text-gray-400 font-normal"> · {age(w.birthDate)} {t("wiYears")}</span> : null}</> : null} />
+          <Row icon={<CalendarDays className="w-4 h-4" />} label={t("wiStartDate")} value={fmtDate(w.startDate)} />
+          {w.canSeeSalary && <Row icon={<Wallet className="w-4 h-4" />} label={t("wiSalary")} value={w.salary != null ? <span className="font-mono-en">{w.salary} {t("omr")}</span> : null} />}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label={t("wiNationality")}><input value={f.nationality} onChange={(e) => setF({ ...f, nationality: e.target.value })} className="field w-full" /></Field>
+            <Field label={t("wiPhone")}><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} className="field w-full font-mono-en" dir="ltr" /></Field>
+            <Field label={t("wiJobTitle")}><input value={f.jobTitle} onChange={(e) => setF({ ...f, jobTitle: e.target.value })} className="field w-full" /></Field>
+            <Field label={t("wiBirthDate")}><input type="date" value={f.birthDate} onChange={(e) => setF({ ...f, birthDate: e.target.value })} className="field w-full font-mono-en" /></Field>
+            <Field label={t("wiStartDate")}><input type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} className="field w-full font-mono-en" /></Field>
+            {w.canSeeSalary && <Field label={`${t("wiSalary")} (${t("omr")})`}><input type="number" min="0" step="0.001" value={f.salary} onChange={(e) => setF({ ...f, salary: e.target.value })} className="field w-full font-mono-en" /></Field>}
+          </div>
+          <div className="flex gap-2">
+            <button onClick={save} disabled={busy} className="inline-flex items-center gap-1 px-4 h-10 rounded-lg bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-sm font-bold disabled:opacity-50">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {t("save")}
+            </button>
+            <button onClick={() => setEditing(false)} className="px-4 h-10 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-gray-600 dark:text-gray-300">{t("cancel")}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <label className="text-xs font-bold text-gray-500 block mb-1">{label}</label>
+      {children}
     </div>
   );
 }

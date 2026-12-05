@@ -596,6 +596,14 @@ model Worker {
   isActive  Boolean  @default(true) @map("is_active")
   sortOrder Int      @default(0) @map("sort_order")
   notes     String?  // HR notes / reminders for this worker
+  // HR profile fields (optional). Salary is only exposed to users with the
+  // financials permission.
+  nationality String?
+  birthDate   DateTime? @map("birth_date")
+  startDate   DateTime? @map("start_date")
+  phone       String?
+  jobTitle    String?   @map("job_title")
+  salary      Float?
   // Profile photo: derived (face-cropped) from one of the worker's document
   // scans (normally the passport). We store the SOURCE scan's identifiers and
   // crop to the face on the fly via the private avatar proxy — the face is never
@@ -631,14 +639,39 @@ model WorkerDocument {
   fileMime         String?   @map("file_mime")
   fileName         String?   @map("file_name")
   fileBytes        Int?      @map("file_bytes")
+  // Optional BACK side (e.g. the reverse of an ID / labour card), same privacy.
+  fileBackPublicId     String? @map("file_back_public_id")
+  fileBackResourceType String? @map("file_back_resource_type")
+  fileBackMime         String? @map("file_back_mime")
+  fileBackName         String? @map("file_back_name")
+  fileBackBytes        Int?    @map("file_back_bytes")
   createdBy    String?   @map("created_by")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  worker Worker @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  worker  Worker                  @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  history WorkerDocumentHistory[]
 
   @@index([workerId])
   @@map("worker_documents")
+}
+
+// Renewal history for a worker document: each time the number or expiry changes
+// we snapshot the OLD values here, so the renewal trail is preserved.
+model WorkerDocumentHistory {
+  id         String    @id @default(cuid())
+  documentId String    @map("document_id")
+  workerId   String    @map("worker_id")
+  oldNumber  String?   @map("old_number")
+  oldExpiry  DateTime? @map("old_expiry")
+  note       String?
+  changedBy  String?   @map("changed_by")
+  changedAt  DateTime  @default(now()) @map("changed_at")
+
+  document WorkerDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@map("worker_document_history")
 }
 
 // Foreman console: one worker's presence for a given day and shift. Othman takes

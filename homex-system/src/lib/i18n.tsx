@@ -83,6 +83,17 @@ const translations = {
   wdRemovePhoto: { ar: "إزالة الصورة", en: "Remove photo" },
   wdPhotoRemoved: { ar: "تمت إزالة الصورة", en: "Photo removed" },
   wdPhotoHint: { ar: "الصورة تُقصّ تلقائياً على وجه الموظف من الجواز.", en: "The photo is auto-cropped to the worker's face from the passport." },
+  // Worker HR info
+  wiTitle: { ar: "بيانات الموظف", en: "Worker info" },
+  wiNationality: { ar: "الجنسية", en: "Nationality" },
+  wiBirthDate: { ar: "تاريخ الميلاد", en: "Date of birth" },
+  wiStartDate: { ar: "تاريخ المباشرة", en: "Start date" },
+  wiPhone: { ar: "رقم الهاتف", en: "Phone" },
+  wiJobTitle: { ar: "المهنة / التخصص", en: "Job title" },
+  wiSalary: { ar: "الراتب", en: "Salary" },
+  wiSaved: { ar: "تم حفظ البيانات", en: "Details saved" },
+  wiEmpty: { ar: "غير مُسجّل", en: "Not set" },
+  wiYears: { ar: "سنة", en: "yrs" },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

@@ -19,7 +19,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       include: { documents: { orderBy: { type: "asc" } } },
     });
     if (!worker) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json(worker);
+    // Salary is only visible to users with the financials permission.
+    const canSeeSalary = await userCan(String((session.user as { role?: string })?.role || ""), "financials");
+    const out = canSeeSalary ? worker : { ...worker, salary: null };
+    return NextResponse.json({ ...out, canSeeSalary });
   } catch (e) {
     console.error("API error [/api/workers/[id]] GET:", e);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
@@ -43,6 +46,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (typeof body.notes === "string") data.notes = body.notes.slice(0, 2000) || null;
     // Revert the profile photo back to coloured initials.
     if (body.clearPhoto === true) { data.photoPublicId = null; data.photoResourceType = null; }
+
+    // HR fields.
+    const str = (v: unknown, max = 120) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+    const dateOrNull = (v: unknown) => {
+      if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+      return new Date(v + "T12:00:00.000Z");
+    };
+    if (body.nationality !== undefined) data.nationality = str(body.nationality, 60);
+    if (body.phone !== undefined) data.phone = str(body.phone, 30);
+    if (body.jobTitle !== undefined) data.jobTitle = str(body.jobTitle, 80);
+    if (body.birthDate !== undefined) data.birthDate = dateOrNull(body.birthDate);
+    if (body.startDate !== undefined) data.startDate = dateOrNull(body.startDate);
+    // Salary — only writable with the financials permission.
+    if (body.salary !== undefined && (await userCan(String((session.user as { role?: string })?.role || ""), "financials"))) {
+      if (body.salary === null || body.salary === "") data.salary = null;
+      else { const n = Number(body.salary); data.salary = isFinite(n) && n >= 0 ? n : null; }
+    }
 
     const worker = await prisma.worker.update({ where: { id }, data });
     return NextResponse.json(worker);
