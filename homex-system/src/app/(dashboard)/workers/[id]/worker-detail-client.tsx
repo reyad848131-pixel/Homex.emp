@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard, History, Printer } from "lucide-react";
+import { ArrowRight, Plus, Pencil, Trash2, Check, Power, Loader2, FileText, CalendarClock, X, Paperclip, Eye, Download, Lock, Camera, AlertTriangle, UserX, UserRound, Globe, Phone, Briefcase, Wallet, CalendarDays, Cake, IdCard, History, Printer, ScanLine } from "lucide-react";
 import { useToast } from "@/components/toast";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { compressImage } from "@/components/production-spec";
@@ -352,6 +352,28 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
   const [busy, setBusy] = useState(false);
   // Image pending review in the crop/rotate editor before it becomes the file.
   const [editing, setEditing] = useState<{ dataUrl: string; name: string; side: "front" | "back" } | null>(null);
+  const [scanning, setScanning] = useState(false);
+
+  // On-device OCR: read the passport MRZ from the front image and prefill the
+  // number + expiry. The image never leaves the browser (only the OCR model is
+  // fetched from a CDN). Results are always user-confirmed before saving.
+  const runOcr = async () => {
+    if (!file?.dataUrl?.startsWith("data:image/")) return;
+    setScanning(true);
+    try {
+      const Tesseract = (await import("tesseract.js")).default;
+      const { parseMrz } = await import("@/lib/mrz");
+      const { data } = await Tesseract.recognize(file.dataUrl, "eng");
+      const r = parseMrz(data.text || "");
+      if (r && (r.number || r.expiry)) {
+        setForm((prev) => ({ ...prev, number: r.number || prev.number, expiryDate: r.expiry || prev.expiryDate }));
+        toast.success(t("wdScanOk"));
+      } else {
+        toast.error(t("wdScanNone"));
+      }
+    } catch { toast.error(t("wdScanNone")); }
+    finally { setScanning(false); }
+  };
 
   const resetFile = () => { setFile(null); setBack(null); setHadFile(false); setHadBack(false); setRemoveFile(false); setRemoveBack(false); };
   const startAdd = () => { setEditId(null); setForm({ type: "passport", number: "", expiryDate: "", note: "" }); resetFile(); setAdding(true); };
@@ -595,6 +617,16 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
             <div>
               <label className="text-xs font-bold text-gray-500 flex items-center gap-1 mb-2"><Paperclip className="w-3.5 h-3.5" /> {t("wdFront")}</label>
               {renderPicker("front")}
+              {file?.dataUrl?.startsWith("data:image/") && form.type === "passport" && (
+                <div className="mt-2">
+                  <button type="button" onClick={runOcr} disabled={scanning}
+                    className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-dashed border-teal-400 dark:border-teal-600 text-xs font-bold text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-900/20 disabled:opacity-60">
+                    {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ScanLine className="w-3.5 h-3.5" />}
+                    {scanning ? t("wdScanning") : t("wdScan")}
+                  </button>
+                  <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1"><Lock className="w-3 h-3" /> {t("wdScanHint")}</p>
+                </div>
+              )}
             </div>
             <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
               <label className="text-xs font-bold text-gray-500 flex items-center gap-1 mb-2"><Paperclip className="w-3.5 h-3.5" /> {t("wdBack2")}</label>

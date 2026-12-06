@@ -95,6 +95,11 @@ const translations = {
   wiEmpty: { ar: "غير مُسجّل", en: "Not set" },
   wiYears: { ar: "سنة", en: "yrs" },
   // Front / back + renewal history
+  wdScan: { ar: "قراءة تلقائية من الصورة", en: "Auto-read from image" },
+  wdScanning: { ar: "جارٍ القراءة على جهازك…", en: "Reading on your device…" },
+  wdScanOk: { ar: "تم استخراج البيانات — راجعها قبل الحفظ", en: "Data extracted — review before saving" },
+  wdScanNone: { ar: "تعذّرت القراءة — جرّب صورة أوضح أو أدخل يدوياً", en: "Couldn't read it — try a clearer image or enter manually" },
+  wdScanHint: { ar: "يقرأ الجواز على جهازك فقط — لا يُرسَل لأي جهة.", en: "Reads the passport on your device only — nothing is sent anywhere." },
   ieApply: { ar: "تطبيق", en: "Apply" },
   ieSkip: { ar: "بدون تعديل", en: "Use as-is" },
   ieReset: { ar: "إعادة تعيين", en: "Reset" },
