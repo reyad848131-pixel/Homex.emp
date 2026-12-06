@@ -333,10 +333,37 @@ function RenewalHistory({ history, t, dateLocale }: { history: WDocHistory[]; t:
   );
 }
 
+// In-app document viewer. Opening the raw file URL in a new tab traps users when
+// the site runs as an installed PWA (no browser chrome / back button), so we show
+// the scan inside the app with a close button instead.
+function DocViewer({ url, downloadUrl, mime, title, onClose, t }: {
+  url: string; downloadUrl: string; mime: string | null; title: string; onClose: () => void; t: (k: TranslationKey) => string;
+}) {
+  const isPdf = mime === "application/pdf";
+  return (
+    <div className="fixed inset-0 z-50 bg-black/85 flex flex-col" onClick={onClose}>
+      <div className="flex items-center justify-between gap-3 p-3 text-white shrink-0" onClick={(e) => e.stopPropagation()}>
+        <span className="font-bold text-sm truncate">{title}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <a href={downloadUrl} download className="inline-flex items-center gap-1 text-xs font-bold px-3 h-9 rounded-lg bg-white/15 hover:bg-white/25"><Download className="w-4 h-4" /> {t("wdDownload")}</a>
+          <button onClick={onClose} className="inline-flex items-center gap-1 text-xs font-bold px-3 h-9 rounded-lg bg-white/15 hover:bg-white/25"><X className="w-4 h-4" /> {t("cancel")}</button>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 grid place-items-center p-3" onClick={(e) => e.stopPropagation()}>
+        {isPdf
+          ? <iframe src={url} title={title} className="w-full h-full bg-white rounded-lg" />
+          // eslint-disable-next-line @next/next/no-img-element
+          : <img src={url} alt={title} className="max-w-full max-h-full object-contain rounded-lg" />}
+      </div>
+    </div>
+  );
+}
+
 function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLocale }: {
   workerId: string; docs: WDoc[]; photoPublicId: string | null; onChanged: () => void; t: (k: TranslationKey) => string; dateLocale: string;
 }) {
   const toast = useToast();
+  const [viewing, setViewing] = useState<{ url: string; downloadUrl: string; mime: string | null; title: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ type: "passport", number: "", expiryDate: "", note: "" });
@@ -451,6 +478,13 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
     const s = qs.toString();
     return `/api/workers/${workerId}/documents/${d.id}/file${s ? `?${s}` : ""}`;
   };
+  // Open a scan inside the app (not a new tab) so PWA users aren't trapped.
+  const openView = (d: WDoc, side: "front" | "back" = "front") => setViewing({
+    url: fileUrl(d, false, side),
+    downloadUrl: fileUrl(d, true, side),
+    mime: side === "back" ? d.fileBackMime : d.fileMime,
+    title: t(DOC_TYPE_KEY[d.type] || "wdTypeOther"),
+  });
 
   // One attachment slot (front or back): shows the current file with
   // replace/remove, or capture/attach buttons when empty.
@@ -460,7 +494,7 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
     const rem = side === "back" ? removeBack : removeFile;
     const setRem = side === "back" ? setRemoveBack : setRemoveFile;
     const clear = () => (side === "back" ? setBack(null) : setFile(null));
-    const viewUrl = `/api/workers/${workerId}/documents/${editId}/file${side === "back" ? "?side=back" : ""}`;
+    const editingDoc = docs.find((x) => x.id === editId);
     if (cur) {
       return (
         <div className="flex items-center gap-2 flex-wrap">
@@ -472,7 +506,7 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
     if (had && !rem) {
       return (
         <div className="flex items-center gap-3 flex-wrap">
-          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-200 hover:underline"><Eye className="w-3.5 h-3.5" /> {t("wdView")}</a>
+          <button type="button" onClick={() => editingDoc && openView(editingDoc, side)} className="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-200 hover:underline"><Eye className="w-3.5 h-3.5" /> {t("wdView")}</button>
           <label className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer">
             <Camera className="w-3.5 h-3.5" /> {t("wdCapture")}
             <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPickFile(e.target.files?.[0], side)} />
@@ -516,7 +550,7 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
             {/* Thumbnails (front + optional back) / file icon */}
             <div className="flex gap-1.5 shrink-0">
               {d.filePublicId ? (
-                <a href={fileUrl(d)} target="_blank" rel="noopener noreferrer" title={t("wdOpenFull")}
+                <button type="button" onClick={() => openView(d)} title={t("wdOpenFull")}
                   className="w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 grid place-items-center bg-gray-50 dark:bg-gray-900/40">
                   {isImg ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -524,14 +558,14 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
                   ) : (
                     <FileText className="w-6 h-6 text-gray-400" />
                   )}
-                </a>
+                </button>
               ) : (
                 <div className="w-14 h-14 rounded-lg border border-dashed border-gray-200 dark:border-gray-700 grid place-items-center text-gray-300 dark:text-gray-600">
                   <Paperclip className="w-5 h-5" />
                 </div>
               )}
               {d.fileBackPublicId && (
-                <a href={fileUrl(d, false, "back")} target="_blank" rel="noopener noreferrer" title={t("wdBack2")}
+                <button type="button" onClick={() => openView(d, "back")} title={t("wdBack2")}
                   className="w-14 h-14 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 grid place-items-center bg-gray-50 dark:bg-gray-900/40">
                   {d.fileBackMime?.startsWith("image/") ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -539,7 +573,7 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
                   ) : (
                     <FileText className="w-6 h-6 text-gray-400" />
                   )}
-                </a>
+                </button>
               )}
             </div>
 
@@ -557,10 +591,16 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
               </div>
               {d.filePublicId && (
                 <div className="flex items-center gap-2 mt-2">
-                  <a href={fileUrl(d)} target="_blank" rel="noopener noreferrer"
+                  <button type="button" onClick={() => openView(d)}
                     className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
                     <Eye className="w-3.5 h-3.5" /> {t("wdView")}
-                  </a>
+                  </button>
+                  {d.fileBackPublicId && (
+                    <button type="button" onClick={() => openView(d, "back")}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
+                      <Eye className="w-3.5 h-3.5" /> {t("wdBack2")}
+                    </button>
+                  )}
                   <a href={fileUrl(d, true)}
                     className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
                     <Download className="w-3.5 h-3.5" /> {t("wdDownload")}
@@ -654,6 +694,8 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
           onUseOriginal={() => commitEdited(editing.dataUrl)}
         />
       )}
+
+      {viewing && <DocViewer {...viewing} onClose={() => setViewing(null)} t={t} />}
     </div>
   );
 }
