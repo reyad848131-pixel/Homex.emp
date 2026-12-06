@@ -125,8 +125,8 @@ const translations = {
   wfCsv: { ar: "تصدير CSV", en: "Export CSV" },
   // Worker-documents access (Settings)
   wdaTitle: { ar: "الاطلاع على مستندات العمال", en: "Worker document access" },
-  wdaHint: { ar: "من يرى الجوازات والبطاقات والصور. المدراء دائماً. لو ما اخترت أحداً، كل من يدير العمال يراها.", en: "Who can see passports, IDs and photos. Managers always can. If you select no one, everyone who manages workers can see them." },
-  wdaUnrestricted: { ar: "حالياً غير مقيّد — كل من يدير العمال يرى المستندات. اختر أشخاصاً لحصرها عليهم + المدراء.", en: "Currently unrestricted — anyone who manages workers sees documents. Pick people to limit it to them + managers." },
+  wdaHint: { ar: "من يرى الجوازات والبطاقات والصور. المدراء دائماً. الباقي لا يراها إلا من تختاره هنا.", en: "Who can see passports, IDs and photos. Managers always can. No one else can unless you select them here." },
+  wdaUnrestricted: { ar: "مقيّد — المدراء فقط يرون المستندات حالياً. اختر أشخاصاً لمنحهم الصلاحية.", en: "Restricted — only managers can see documents right now. Select people to grant them access." },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

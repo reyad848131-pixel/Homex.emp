@@ -3,10 +3,9 @@ import { getSetting } from "@/lib/settings";
 // Who may view / manage worker DOCUMENTS (the sensitive scans & photos), among
 // the users who already hold the "workers" permission.
 //
-// Model (opt-in restriction, no lock-out risk): managers always may. If the
-// owner has NOT designated anyone in Settings, everyone with the workers
-// permission keeps access (current behaviour). Once the owner designates
-// specific people, access narrows to managers + those people.
+// Model (restricted by default): managers (admin/ceo/manager) always may. Anyone
+// else sees documents ONLY if the owner has explicitly designated them in
+// Settings. An empty list therefore means "managers only".
 export const WORKER_DOCS_OWNER_ROLES = ["admin", "ceo", "manager"];
 
 export async function workerDocsAllowIds(): Promise<string[]> {
@@ -21,6 +20,6 @@ export async function workerDocsAllowIds(): Promise<string[]> {
 
 export function canAccessWorkerDocs(role: string, userId: string | undefined, allowIds: string[]): boolean {
   if (WORKER_DOCS_OWNER_ROLES.includes(role)) return true;
-  if (!allowIds.length) return true; // unrestricted by default
+  // Restricted by default: only explicitly designated people may see documents.
   return !!userId && allowIds.includes(userId);
 }
