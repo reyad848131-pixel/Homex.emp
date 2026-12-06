@@ -5,6 +5,8 @@ import { roundMoney } from "@/lib/utils";
 import { normalizeCredential } from "@/lib/text";
 import { boardEditorId, canEditBoard } from "@/lib/delivery-board";
 import { applyQuoteLocations } from "@/lib/quote-location";
+import { getLocale, type Locale } from "@/lib/i18n-server";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 // Monthly delivery board: a curated, one-editor organisational view of
 // deliveries. Data is pulled live from the quotations, so it always reflects
@@ -13,8 +15,9 @@ import { applyQuoteLocations } from "@/lib/quote-location";
 
 export const dynamic = "force-dynamic";
 
-function entryShape(q: any) {
+function entryShape(q: any, locale: Locale = "ar") {
   const paid = roundMoney((q.payments || []).reduce((s: number, p: any) => s + p.amount, 0));
+  const regionParts = [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean);
   return {
     id: q.id,
     quoteNumber: q.quoteNumber,
@@ -24,7 +27,7 @@ function entryShape(q: any) {
     governorate: q.customer?.governorate || "",
     wilayat: q.customer?.wilayat || "",
     address: q.customer?.address || "",
-    region: q.deliveryLocation || [q.customer?.governorate, q.customer?.wilayat].filter(Boolean).join(" – "),
+    region: q.deliveryLocation || regionParts.join(" – "),
     deliveryDate: q.deliveryDate ? q.deliveryDate.toISOString() : null,
     deliveryTime: q.deliveryTime || "",
     deliveryDays: Math.max(1, q.deliveryDays || 1),
@@ -112,7 +115,8 @@ export async function GET(req: NextRequest) {
     });
 
     applyQuoteLocations(rows);
-    const entries = rows.map(entryShape);
+    const locale = await getLocale();
+    const entries = rows.map((r) => entryShape(r, locale));
     return NextResponse.json({
       canEdit,
       editorId,

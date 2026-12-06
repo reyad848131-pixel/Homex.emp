@@ -141,11 +141,11 @@ export default function DeliveryBoardClient() {
         if (d.getFullYear() === y && d.getMonth() === mo - 1) (byDay[d.getDate()] ||= []).push(e);
       }
     }
-    const out: { day: number; iso: string; weekday: string; dateLabel: string; list: Entry[] }[] = [];
+    const out: { day: number; iso: string; weekday: string; weekend: boolean; dateLabel: string; list: Entry[] }[] = [];
     for (let day = 1; day <= days; day++) {
       const d = new Date(y, mo - 1, day);
       const iso = `${y}-${String(mo).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      out.push({ day, iso, weekday: d.toLocaleDateString(dateLocale, { weekday: "long" }), dateLabel: `${day}/${mo}`, list: byDay[day] || [] });
+      out.push({ day, iso, weekday: d.toLocaleDateString(dateLocale, { weekday: "long" }), weekend: d.getDay() === 5 || d.getDay() === 6, dateLabel: `${day}/${mo}`, list: byDay[day] || [] });
     }
     return out;
   }, [month, scheduled, dateLocale]);
@@ -252,7 +252,7 @@ export default function DeliveryBoardClient() {
             <tbody>
               {rows.map((r) => {
                 const span = Math.max(1, r.list.length);
-                const isWeekend = r.weekday.includes("جمعة");
+                const isWeekend = r.weekend;
                 const totalCols = canEdit ? 10 : 9;
                 const out: any[] = [];
 

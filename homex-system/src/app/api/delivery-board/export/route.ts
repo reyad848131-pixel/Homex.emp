@@ -3,11 +3,16 @@ import ExcelJS from "exceljs";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { roundMoney } from "@/lib/utils";
+import { getLocale } from "@/lib/i18n-server";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const STATUS_AR: Record<string, string> = { booked: "محجوز", contacted: "تم التواصل للحجز", delivered: "تم التوصيل", notified: "تم إبلاغه" };
+const STATUS: Record<string, [string, string]> = {
+  booked: ["محجوز", "Booked"], contacted: ["تم التواصل للحجز", "Contacted"],
+  delivered: ["تم التوصيل", "Delivered"], notified: ["تم إبلاغه", "Notified"],
+};
 
 // Monthly delivery board exported as an Excel sheet (one row per delivery).
 export async function GET(req: NextRequest) {
@@ -33,22 +38,26 @@ export async function GET(req: NextRequest) {
       take: 500,
     });
 
+    const locale = await getLocale();
+    const en = locale === "en";
+    const D = (ar: string, e: string) => (en ? e : ar);
+
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("التوصيلات", { views: [{ rightToLeft: true }] });
+    const ws = wb.addWorksheet(D("التوصيلات", "Deliveries"), { views: [{ rightToLeft: !en }] });
     ws.columns = [
-      { header: "اليوم", key: "day", width: 12 },
-      { header: "التاريخ", key: "date", width: 12 },
-      { header: "العميل", key: "customer", width: 22 },
-      { header: "المنطقة", key: "region", width: 18 },
-      { header: "رقم الكوتيشن", key: "number", width: 16 },
-      { header: "الهاتف", key: "phone", width: 16 },
-      { header: "الوقت", key: "time", width: 10 },
-      { header: "المبلغ", key: "total", width: 12 },
-      { header: "المدفوع", key: "paid", width: 12 },
-      { header: "المتبقّي", key: "remaining", width: 12 },
-      { header: "الدفع", key: "pay", width: 12 },
-      { header: "الحالة", key: "status", width: 16 },
-      { header: "ملاحظات", key: "notes", width: 28 },
+      { header: D("اليوم", "Day"), key: "day", width: 12 },
+      { header: D("التاريخ", "Date"), key: "date", width: 12 },
+      { header: D("العميل", "Customer"), key: "customer", width: 22 },
+      { header: D("المنطقة", "Region"), key: "region", width: 18 },
+      { header: D("رقم الكوتيشن", "Quote no."), key: "number", width: 16 },
+      { header: D("الهاتف", "Phone"), key: "phone", width: 16 },
+      { header: D("الوقت", "Time"), key: "time", width: 10 },
+      { header: D("المبلغ", "Amount"), key: "total", width: 12 },
+      { header: D("المدفوع", "Paid"), key: "paid", width: 12 },
+      { header: D("المتبقّي", "Remaining"), key: "remaining", width: 12 },
+      { header: D("الدفع", "Payment"), key: "pay", width: 12 },
+      { header: D("الحالة", "Status"), key: "status", width: 16 },
+      { header: D("ملاحظات", "Notes"), key: "notes", width: 28 },
     ];
     ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
     ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3D3D3D" } };
@@ -57,12 +66,12 @@ export async function GET(req: NextRequest) {
       const d = q.deliveryDate ? new Date(q.deliveryDate) : null;
       const paid = roundMoney((q.payments || []).reduce((s, p) => s + p.amount, 0));
       const remaining = roundMoney(Math.max(q.total - paid, 0));
-      const payLabel = q.total > 0 && paid >= q.total - 0.0005 ? "مدفوع" : paid > 0 ? "مدفوع جزئياً" : "غير مدفوع";
+      const payLabel = q.total > 0 && paid >= q.total - 0.0005 ? D("مدفوع", "Paid") : paid > 0 ? D("مدفوع جزئياً", "Partial") : D("غير مدفوع", "Unpaid");
       ws.addRow({
-        day: d ? d.toLocaleDateString("ar", { weekday: "long" }) : "",
+        day: d ? d.toLocaleDateString(en ? "en-GB" : "ar", { weekday: "long" }) : "",
         date: d ? `${d.getDate()}/${d.getMonth() + 1}` : "",
         customer: q.customer?.name || "",
-        region: q.deliveryLocation || [q.customer?.governorate, q.customer?.wilayat].filter(Boolean).join(" – "),
+        region: q.deliveryLocation || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – "),
         number: q.quoteNumber,
         phone: `${q.customer?.phoneCode || ""} ${q.customer?.phone || ""}`.trim(),
         time: q.deliveryTime || "",
@@ -70,7 +79,7 @@ export async function GET(req: NextRequest) {
         paid,
         remaining,
         pay: payLabel,
-        status: q.deliveryStatus ? (STATUS_AR[q.deliveryStatus] || q.deliveryStatus) : "",
+        status: q.deliveryStatus ? (STATUS[q.deliveryStatus]?.[en ? 1 : 0] || q.deliveryStatus) : "",
         notes: q.workNotes || "",
       });
     }
