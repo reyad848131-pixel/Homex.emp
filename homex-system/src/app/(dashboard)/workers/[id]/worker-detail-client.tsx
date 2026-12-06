@@ -381,6 +381,28 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
   const [editing, setEditing] = useState<{ dataUrl: string; name: string; side: "front" | "back" } | null>(null);
   const [scanning, setScanning] = useState(false);
 
+  // Crop a bottom slice of the image and scale it up — the MRZ lives at the very
+  // bottom of a passport, so focusing + enlarging it greatly improves OCR.
+  const cropRegion = (src: string, topFrac: number, targetW = 1600): Promise<string> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const sy = Math.round(img.naturalHeight * topFrac);
+        const sh = img.naturalHeight - sy;
+        const scale = targetW / img.naturalWidth;
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * scale);
+        c.height = Math.round(sh * scale);
+        const ctx = c.getContext("2d");
+        if (!ctx) return resolve(src);
+        ctx.filter = "grayscale(1) contrast(1.4)";
+        ctx.drawImage(img, 0, sy, img.naturalWidth, sh, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.92));
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    });
+
   // On-device OCR: read the passport MRZ from the front image and prefill the
   // number + expiry. The image never leaves the browser (only the OCR model is
   // fetched from a CDN). Results are always user-confirmed before saving.
@@ -388,12 +410,24 @@ function DocumentsEditor({ workerId, docs, photoPublicId, onChanged, t, dateLoca
     if (!file?.dataUrl?.startsWith("data:image/")) return;
     setScanning(true);
     try {
-      const Tesseract = (await import("tesseract.js")).default;
+      const { createWorker, PSM } = await import("tesseract.js");
       const { parseMrz } = await import("@/lib/mrz");
-      const { data } = await Tesseract.recognize(file.dataUrl, "eng");
-      const r = parseMrz(data.text || "");
-      if (r && (r.number || r.expiry)) {
-        setForm((prev) => ({ ...prev, number: r.number || prev.number, expiryDate: r.expiry || prev.expiryDate }));
+      const worker = await createWorker("eng");
+      await worker.setParameters({
+        tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<",
+        tessedit_pageseg_mode: PSM.SPARSE_TEXT,
+      });
+      // Try focused bottom slices first (where the MRZ is), then the whole image.
+      let found: { number?: string; expiry?: string } | null = null;
+      for (const top of [0.72, 0.6, 0]) {
+        const region = top > 0 ? await cropRegion(file.dataUrl, top) : file.dataUrl;
+        const { data } = await worker.recognize(region);
+        const r = parseMrz(data.text || "");
+        if (r && (r.number || r.expiry)) { found = r; break; }
+      }
+      await worker.terminate();
+      if (found) {
+        setForm((prev) => ({ ...prev, number: found.number || prev.number, expiryDate: found.expiry || prev.expiryDate }));
         toast.success(t("wdScanOk"));
       } else {
         toast.error(t("wdScanNone"));
