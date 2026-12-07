@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useI18n } from "@/lib/i18n";
+import { displayName } from "@/lib/translit";
 import { useToast } from "@/components/toast";
 import { ChevronRight, ChevronLeft, Search, Plus, Loader2, Truck, Printer, FileSpreadsheet, X } from "lucide-react";
 
@@ -16,7 +17,8 @@ interface SearchResult { id: string; quoteNumber: string; onDeliveryBoard: boole
 const STATUS_OPTS = ["", "booked", "contacted", "delivered", "notified"] as const;
 
 export default function DeliveryBoardClient() {
-  const { t, dateLocale } = useI18n();
+  const { t, dateLocale, locale } = useI18n();
+  const dn = (n: string) => displayName(n, locale);
   const toast = useToast();
 
   const [month, setMonth] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; });
@@ -197,7 +199,7 @@ export default function DeliveryBoardClient() {
               {results.map((r) => (
                 <div key={r.id} className="flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-50 dark:border-gray-700/50 last:border-0">
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-sm truncate">{r.customerName} <span className="font-mono-en text-xs text-gray-400">{r.quoteNumber}</span></div>
+                    <div className="font-bold text-sm truncate">{dn(r.customerName)} <span className="font-mono-en text-xs text-gray-400">{r.quoteNumber}</span></div>
                     <div className="text-xs text-gray-400 font-mono-en">{r.phoneCode} {r.phone} · {fmt(r.total)} {t("omr")}</div>
                   </div>
                   {r.onDeliveryBoard
@@ -219,7 +221,7 @@ export default function DeliveryBoardClient() {
           <div className="flex flex-wrap gap-2">
             {unscheduled.map((e) => (
               <div key={e.id} className="flex items-center gap-2 bg-gray-50 dark:bg-gray-700 rounded-lg px-2.5 py-1.5 text-sm">
-                <span className="font-bold">{e.customerName}</span>
+                <span className="font-bold">{dn(e.customerName)}</span>
                 <span className="font-mono-en text-xs text-gray-400">{e.quoteNumber}</span>
                 {canEdit && <input type="date" className="text-xs font-mono-en border rounded px-1 py-0.5 bg-transparent" onChange={(ev) => ev.target.value && patch(e.id, { deliveryDate: ev.target.value })} />}
                 {canEdit && <button onClick={() => removeFromBoard(e.id)} className="text-red-400 hover:text-red-600"><X className="w-3.5 h-3.5" /></button>}
@@ -285,7 +287,7 @@ export default function DeliveryBoardClient() {
                         {canEdit && <button onClick={() => openAdd(r.iso)} title={t("dbAdd")} className="block mx-auto mt-1 text-gray-300 hover:text-[#6f7e62]"><Plus className="w-3.5 h-3.5" /></button>}
                       </td>}
                       <td className={`${td} text-right`}>
-                        <a href={`/quotations/${e.id}`} className="font-bold text-gray-900 dark:text-gray-100 hover:text-[#6f7e62]">{e.customerName}</a>
+                        <a href={`/quotations/${e.id}`} className="font-bold text-gray-900 dark:text-gray-100 hover:text-[#6f7e62]">{dn(e.customerName)}</a>
                         {dDays > 1 && <span className="ms-1 align-middle text-[9px] font-mono-en font-bold text-white bg-[#8b9a7b] rounded px-1">{spanIdx}/{dDays}</span>}
                         <span className="block text-[11px] text-gray-400 font-mono-en">
                           {e.quoteNumber}{e.deliveryTime ? ` · ${e.deliveryTime}` : ""}
@@ -342,7 +344,7 @@ export default function DeliveryBoardClient() {
                             {addResults.map((rr) => (
                               <div key={rr.id} className="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-50 dark:border-gray-700/50 last:border-0">
                                 <div className="flex-1 min-w-0 text-right">
-                                  <span className="font-bold">{rr.customerName}</span> <span className="font-mono-en text-xs text-gray-400">{rr.quoteNumber}</span>
+                                  <span className="font-bold">{dn(rr.customerName)}</span> <span className="font-mono-en text-xs text-gray-400">{rr.quoteNumber}</span>
                                   <span className="block text-[11px] text-gray-400 font-mono-en">{rr.phoneCode} {rr.phone} · {fmt(rr.total)} {t("omr")}</span>
                                 </div>
                                 {rr.onDeliveryBoard && (rr.deliveryDate || "").slice(0, 10) === r.iso
@@ -405,7 +407,7 @@ export default function DeliveryBoardClient() {
                       {importRows.map((r, i) => (
                         <tr key={i} className="border-t border-gray-50 dark:border-gray-700/50">
                           <td className="p-2 text-right text-gray-500">{r.input}</td>
-                          <td className="p-2 text-right font-semibold">{r.customerName || "—"}</td>
+                          <td className="p-2 text-right font-semibold">{dn(r.customerName) || "—"}</td>
                           <td className="p-2 text-center font-mono-en text-gray-400">{r.quoteNumber || "—"}</td>
                           <td className="p-2 text-center font-mono-en">{r.date || "—"}</td>
                           <td className="p-2 text-center">

@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { roundMoney } from "@/lib/utils";
 import { getLocale } from "@/lib/i18n-server";
 import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
+import { displayName } from "@/lib/translit";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest) {
         const region = q.deliveryLocation || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – ");
         body += `<tr${weekendCls}>`;
         if (i === 0) body += `<td class="wd" rowspan="${list.length}">${esc(weekday)}</td><td class="dt" rowspan="${list.length}">${day}/${mon + 1}</td>`;
-        body += `<td class="cust">${esc(q.customer?.name)}<span>${esc(q.quoteNumber)}${q.deliveryTime ? " · " + esc(q.deliveryTime) : ""}</span></td>`;
+        body += `<td class="cust">${esc(displayName(q.customer?.name || "", locale))}<span>${esc(q.quoteNumber)}${q.deliveryTime ? " · " + esc(q.deliveryTime) : ""}</span></td>`;
         body += `<td>${esc(region)}</td><td class="num">${q.total.toFixed(3)}</td><td class="num">${remaining.toFixed(3)}</td>`;
         body += `<td>${payLabel}</td><td>${q.deliveryStatus ? esc(STATUS[q.deliveryStatus]?.[en ? 1 : 0] || q.deliveryStatus) : ""}</td><td>${esc(q.workNotes)}</td></tr>`;
       });

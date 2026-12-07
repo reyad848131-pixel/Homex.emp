@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { roundMoney } from "@/lib/utils";
 import { getLocale } from "@/lib/i18n-server";
 import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
+import { displayName } from "@/lib/translit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export async function GET(req: NextRequest) {
       ws.addRow({
         day: d ? d.toLocaleDateString(en ? "en-GB" : "ar", { weekday: "long" }) : "",
         date: d ? `${d.getDate()}/${d.getMonth() + 1}` : "",
-        customer: q.customer?.name || "",
+        customer: displayName(q.customer?.name || "", locale),
         region: q.deliveryLocation || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – "),
         number: q.quoteNumber,
         phone: `${q.customer?.phoneCode || ""} ${q.customer?.phone || ""}`.trim(),
