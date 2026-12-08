@@ -129,6 +129,64 @@ model StockMovement {
   @@map("stock_movements")
 }
 
+// ── Store / warehouse (separate from Purchasing) ────────────────────────────
+// Barcode-driven inventory: each product carries a unique barcode; the store
+// keeper scans to issue (out) or receive (in), and every change is logged.
+model StoreProduct {
+  id        String  @id @default(cuid())
+  name      String
+  code      String? // internal SKU / colour code
+  barcode   String  @unique // scannable value — generated, or the supplier's
+  category  String  @default("other") // fabric | wood | foam | accessory | other
+  unit      String  @default("piece") // piece | meter | sheet | kg | carton | box | roll
+  location  String? // shelf / bin
+  stock     Float   @default(0)
+  minStock  Float   @default(0) @map("min_stock")
+  note      String?
+  isActive  Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  photos    StoreProductPhoto[]
+  movements StoreMovement[]
+
+  @@index([category])
+  @@map("store_products")
+}
+
+model StoreProductPhoto {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  url       String
+  publicId  String   @map("public_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product StoreProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("store_product_photos")
+}
+
+// Every stock change: in (receipt), out (issued to a worker), count (adjustment
+// after a physical stock count). `balance` snapshots the resulting stock.
+model StoreMovement {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  type      String   // in | out | count
+  delta     Float    // +in, -out, ± for a count correction
+  balance   Float    // resulting stock after this movement
+  workerId  String?  @map("worker_id") // who took it (for out)
+  reason    String?  // order ref / invoice no. / note
+  byId      String?  @map("by_id")      // employee who performed it
+  byName    String?  @map("by_name")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product StoreProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("store_movements")
+}
+
 // A material line needed for one order, ordered from a supplier.
 model MaterialOrder {
   id          String    @id @default(cuid())

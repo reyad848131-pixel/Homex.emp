@@ -6,6 +6,7 @@ import { displayName } from "@/lib/translit";
 import { formatCurrency } from "@/lib/utils";
 import { FileText, FilePlus, Users, TrendingUp, Clock, ArrowUpRight, AlertTriangle, Camera, CalendarClock, Inbox } from "lucide-react";
 import { WorkerDocsAlert } from "@/components/worker-docs-alert";
+import { StoreAlert } from "@/components/store-alert";
 
 const STATUS_KEYS: Record<string, TranslationKey> = {
   draft: "statusDraft",
@@ -142,6 +143,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
       )}
 
       <WorkerDocsAlert />
+      <StoreAlert />
 
       {data.newLeadsCount > 0 && (
         <Link href="/leads"

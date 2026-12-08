@@ -15,6 +15,7 @@ export const PERMISSIONS = [
   "work_orders",     // the work board (إدارة الأعمال) — drive jobs through the pipeline
   "workers",         // manage the workers list (العمّال) used in production tracking
   "purchasing",      // procurement: suppliers, materials catalog, order materials
+  "store",           // the store/warehouse: products, barcodes, stock in/out, count
   "deliveries",      // delivery / installation schedules & service (field ops)
   "deliveries_view", // read-only delivery schedule (e.g. the photographer)
   "photography",     // photography queue: shoot delivered/installed jobs
@@ -38,7 +39,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const ASSIGNABLE_PERMISSIONS: Permission[] = [
   "quotes", "quotes_create", "view_all_quotes", "customers", "customers_view",
   "payments", "invoices", "work_orders", "workers", "deliveries", "deliveries_view",
-  "photography", "financials", "reports", "purchasing",
+  "photography", "financials", "reports", "purchasing", "store",
 ];
 
 // Arabic labels for the role-management UI (kept here so the catalogue and its
@@ -54,6 +55,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   work_orders: "لوحة إدارة الأعمال (تحريك مراحل العمل)",
   workers: "إدارة قائمة العمّال (إضافة/تعديل)",
   purchasing: "المشتريات (الموردون وطلب المواد)",
+  store: "المخزن/الستور (المنتجات والباركود والجرد)",
   deliveries: "جداول التسليم والتركيب والصيانة",
   deliveries_view: "عرض جدول التسليم (قراءة فقط)",
   photography: "التصوير (تصوير الأعمال المنجزة)",
@@ -87,7 +89,7 @@ export const SYSTEM_ROLES: RoleDef[] = [
     key: "manager",
     label: "مشرف",
     system: true,
-    permissions: ["quotes", "quotes_create", "view_all_quotes", "approve", "payments", "invoices", "edit_locked", "work_orders", "workers", "deliveries", "photography", "financials", "reports", "customers", "trash", "purchasing"],
+    permissions: ["quotes", "quotes_create", "view_all_quotes", "approve", "payments", "invoices", "edit_locked", "work_orders", "workers", "deliveries", "photography", "financials", "reports", "customers", "trash", "purchasing", "store"],
   },
   { key: "sales", label: "مبيعات", system: true, permissions: ["quotes", "quotes_create", "customers", "payments", "financials"] },
   // Foreman: the sales abilities PLUS the workers list (العمّال). Holders also
@@ -100,6 +102,8 @@ export const SYSTEM_ROLES: RoleDef[] = [
   { key: "accountant", label: "محاسب", system: true, permissions: ["quotes", "quotes_create", "view_all_quotes", "customers", "payments", "invoices", "financials", "reports", "work_orders", "workers", "deliveries", "purchasing"] },
   // Driver: field ops only — delivery / installation schedules & service. No
   // access to the work board (can't drive job stages) and no money.
+  // Store keeper (أمين المخزن, e.g. Deepak): the store/warehouse only.
+  { key: "storekeeper", label: "أمين المخزن", system: true, permissions: ["store"] },
   { key: "driver", label: "سائق", system: true, permissions: ["deliveries"] },
   // Photographer: the photography queue, plus read-only delivery schedule and
   // read-only customers. No money anywhere.
