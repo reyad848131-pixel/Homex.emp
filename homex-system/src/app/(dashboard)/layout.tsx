@@ -6,6 +6,7 @@ import { pricingEditorIds, canManagePricing } from "@/lib/pricing-access";
 import { catalogAccessIds, canManageCatalog } from "@/lib/catalog-access";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { canManageEmployees } from "@/lib/employees-access";
+import { storeAccessIds, canUseStoreWith } from "@/lib/store-access";
 import { getSettings } from "@/lib/settings";
 import { Sidebar } from "@/components/sidebar";
 import { NotificationBell } from "@/components/notification-bell";
@@ -34,6 +35,8 @@ export default async function DashboardLayout({
   const foremanEditors = await foremanAccessIds().catch(() => [] as string[]);
   const foremanAccess = canAccessForeman(su.civilId, su.id, foremanEditors);
   const employeesAccess = canManageEmployees(su.civilId);
+  const storeEditors = await storeAccessIds().catch(() => [] as string[]);
+  const storeAccess = canUseStoreWith((permissions as string[]).includes("store"), su.id, storeEditors);
 
   // Company-wide sidebar customization (hidden items + order), set in Settings.
   const allSettings = await getSettings().catch(() => ({} as Record<string, string>));
@@ -48,7 +51,7 @@ export default async function DashboardLayout({
     <SidebarProvider>
       <div className="flex min-h-screen">
         <SessionGuard />
-        <Sidebar user={session.user as any} permissions={permissions} canAccessSettings={settingsAccess} canManagePricing={pricingAccess} canManageCatalog={catalogAccess} canAccessForeman={foremanAccess} canManageEmployees={employeesAccess} menuHidden={menuHidden} menuOrder={menuOrder} />
+        <Sidebar user={session.user as any} permissions={permissions} canAccessSettings={settingsAccess} canManagePricing={pricingAccess} canManageCatalog={catalogAccess} canAccessForeman={foremanAccess} canManageEmployees={employeesAccess} canAccessStore={storeAccess} menuHidden={menuHidden} menuOrder={menuOrder} />
         <DashboardContent>
           {/* The ☰ toggle collapses/expands the sidebar on every screen size. */}
           <div className="flex items-center gap-3 mb-4 no-print">

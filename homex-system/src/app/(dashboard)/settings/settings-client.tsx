@@ -589,6 +589,35 @@ export default function SettingsClient() {
         </div>
 
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-6">
+          <h2 className="text-base font-bold mb-1">{t("staTitle")}</h2>
+          <p className="text-xs text-gray-400 mb-4">{t("staHint")}</p>
+          {(() => {
+            const ALWAYS_ROLES = ["admin", "ceo", "manager", "storekeeper"];
+            let ids: string[] = [];
+            try { const a = JSON.parse(settings.store_access || "[]"); if (Array.isArray(a)) ids = a.filter((x) => typeof x === "string"); } catch { /* ignore */ }
+            const toggle = (id: string) => {
+              const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+              update("store_access", JSON.stringify(next));
+            };
+            if (employees.length === 0) return <p className="text-sm text-gray-400">{t("peNoOne")}</p>;
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-xl">
+                {employees.map((emp) => {
+                  const always = emp.role ? ALWAYS_ROLES.includes(emp.role) : false;
+                  return (
+                    <label key={emp.id} className={cn("flex items-center gap-2 px-3 py-2 rounded-lg border", always ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 cursor-default" : "border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50")}>
+                      <input type="checkbox" checked={always || ids.includes(emp.id)} disabled={always} onChange={() => !always && toggle(emp.id)} className="rounded" />
+                      <span className="text-sm font-semibold">{emp.name}</span>
+                      {always && <span className="ms-auto text-[10px] font-bold text-emerald-600 dark:text-emerald-400">{t("qdeAlways")}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded p-6">
           <h2 className="text-base font-bold mb-1">{t("caSetting")}</h2>
           <p className="text-xs text-gray-400 mb-4">{t("caHint")}</p>
           {(() => {

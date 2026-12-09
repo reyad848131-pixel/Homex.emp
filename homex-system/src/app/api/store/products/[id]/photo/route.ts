@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { userCan } from "@/lib/permissions";
+import { canUseStore } from "@/lib/store-access";
 import { uploadPhoto, deletePhoto, cloudinaryReady } from "@/lib/cloudinary";
 import { tmsg } from "@/lib/i18n-server";
 
@@ -10,7 +10,8 @@ export const runtime = "nodejs";
 async function guard() {
   const session = await getAuth();
   if (!session) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (!(await userCan(String((session.user as { role?: string })?.role || ""), "store"))) {
+  const user = session.user as { id: string; role?: string };
+  if (!(await canUseStore(String(user.role || ""), user.id))) {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   return {};

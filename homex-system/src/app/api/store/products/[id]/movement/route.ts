@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { userCan } from "@/lib/permissions";
+import { canUseStore } from "@/lib/store-access";
 import { roundMoney } from "@/lib/utils";
 import { tmsg } from "@/lib/i18n-server";
 
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const user = session.user as { id: string; name?: string; role?: string };
-    if (!(await userCan(String(user.role || ""), "store"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!(await canUseStore(String(user.role || ""), user.id))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const { id } = await params;
     const body = await req.json();

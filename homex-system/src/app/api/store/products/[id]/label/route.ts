@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { userCan } from "@/lib/permissions";
+import { canUseStore } from "@/lib/store-access";
 import { code128SVG } from "@/lib/barcode";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    if (!(await userCan(String((session.user as { role?: string })?.role || ""), "store"))) {
+    const user = session.user as { id: string; role?: string };
+    if (!(await canUseStore(String(user.role || ""), user.id))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const { id } = await params;

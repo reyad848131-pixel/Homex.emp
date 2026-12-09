@@ -211,6 +211,9 @@ const translations = {
   stLabel: { ar: "ملصق الباركود", en: "Barcode label" },
   stPrintLabel: { ar: "طباعة الملصق", en: "Print label" },
   stCopies: { ar: "عدد الملصقات", en: "Copies" },
+  // store access (Settings)
+  staTitle: { ar: "الوصول للمخزن", en: "Store access" },
+  staHint: { ar: "من يفتح المخزن ويتحكم فيه. أمين المخزن والمدراء دائماً. اختر أشخاصاً إضافيين (مثل المحاسبة).", en: "Who can open and manage the store. The store keeper and managers always can. Select extra people (e.g. the accountant)." },
   // Document types
   wdTypePassport: { ar: "جواز السفر", en: "Passport" },
   wdTypeResidentId: { ar: "بطاقة المقيم", en: "Resident ID" },

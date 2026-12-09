@@ -59,6 +59,7 @@ interface SidebarProps {
   canManagePricing?: boolean;
   canManageCatalog?: boolean;
   canAccessForeman?: boolean;
+  canAccessStore?: boolean;
   canManageEmployees?: boolean;
   // Company-wide menu customization from Settings (hidden hrefs + custom order).
   menuHidden?: string[];
@@ -88,7 +89,7 @@ const allItems: Array<{ href: string; labelKey: TranslationKey; icon: any; perm?
   { href: "/reports", labelKey: "reports", icon: BarChart3, perm: ["reports"] },
   { href: "/expenses", labelKey: "expenses", icon: Wallet, perm: ["financials"] },
   { href: "/purchasing", labelKey: "purchasing", icon: ShoppingBag, perm: ["purchasing"] },
-  { href: "/store", labelKey: "storeNav", icon: Warehouse, perm: ["store"] },
+  { href: "/store", labelKey: "storeNav", icon: Warehouse },
   { href: "/employees", labelKey: "employees", icon: UsersRound, perm: ["employees"] },
   { href: "/workers", labelKey: "workers", icon: HardHat, perm: ["workers"] },
   { href: "/categories", labelKey: "categories", icon: Layers, perm: ["categories"] },
@@ -111,7 +112,7 @@ export const MENU_PROTECTED = new Set(["/", "/settings"]);
 // Lightweight list for the Settings "customize menu" UI (no icon components).
 export const NAV_ITEMS: { href: string; labelKey: TranslationKey }[] = allItems.map((i) => ({ href: i.href, labelKey: i.labelKey }));
 
-export function Sidebar({ user, permissions, canAccessSettings, canManagePricing, canManageCatalog, canAccessForeman, canManageEmployees, menuHidden, menuOrder }: SidebarProps) {
+export function Sidebar({ user, permissions, canAccessSettings, canManagePricing, canManageCatalog, canAccessForeman, canAccessStore, canManageEmployees, menuHidden, menuOrder }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { collapsed, mobileOpen, setMobileOpen } = useSidebar();
@@ -146,6 +147,7 @@ export function Sidebar({ user, permissions, canAccessSettings, canManagePricing
    .filter((it) => it.href !== "/pricing" || canManagePricing)
    .filter((it) => it.href !== "/catalog" || canManageCatalog)
    .filter((it) => it.href !== "/foreman" || canAccessForeman)
+   .filter((it) => it.href !== "/store" || canAccessStore)
    .filter((it) => it.href !== "/employees" || canManageEmployees)
    // The owner-audit page is private to the owner (civil id 2016).
    .filter((it) => it.href !== "/owner-audit" || user.civilId === "2016");
