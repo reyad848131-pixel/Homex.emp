@@ -77,7 +77,7 @@ describe("computeQuoteTotals", () => {
     expect(totals.advanceAmount).toBe(0);
   });
 
-  it("subtracts the discount from the grand total (post-VAT)", () => {
+  it("applies the discount BEFORE VAT (Oman VAT compliance)", () => {
     const totals = computeQuoteTotals(
       [{ categoryId: "c1", quantity: 1, unitPrice: 100 }],
       0.05,
@@ -85,16 +85,17 @@ describe("computeQuoteTotals", () => {
       { discountAmount: 5 },
     );
     expect(totals.subtotal).toBe(100);
-    expect(totals.vatAmount).toBe(5);
     expect(totals.discountAmount).toBe(5);
-    expect(totals.total).toBe(100); // 100 + 5 − 5
-    expect(totals.advanceAmount).toBe(40); // 40% of 100
+    expect(totals.vatAmount).toBe(4.75); // VAT on the net 95, not on 100
+    expect(totals.total).toBe(99.75); // (100 − 5) × 1.05
+    expect(totals.advanceAmount).toBe(39.9); // 40% of 99.75
   });
 
-  it("caps the discount at the gross total (never negative)", () => {
+  it("caps the discount at the pre-VAT base (never negative)", () => {
     const totals = computeQuoteTotals([{ categoryId: "c1", unitPrice: 100 }], 0.05, 0, { discountAmount: 999 });
+    expect(totals.discountAmount).toBe(100); // capped at the net base, not the gross
+    expect(totals.vatAmount).toBe(0);
     expect(totals.total).toBe(0);
-    expect(totals.discountAmount).toBe(105);
   });
 
   it("uses a fixed advance override and derives its percentage", () => {

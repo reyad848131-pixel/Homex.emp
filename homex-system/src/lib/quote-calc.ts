@@ -73,8 +73,8 @@ export interface QuoteTotals {
 }
 
 export interface QuoteTotalsOpts {
-  // Discount taken off the grand total (post-VAT), in rials. Capped to the
-  // gross total so a quote can't go negative.
+  // Discount taken off the NET, BEFORE VAT (Oman VAT law), in rials. Capped to
+  // the pre-VAT base so a quote can't go negative.
   discountAmount?: number;
   // A fixed advance figure (rials) the user rounded to directly. When provided,
   // it overrides advancePct and the percentage is derived from it for display.
@@ -129,11 +129,12 @@ export function spreadAdditionalFee<T extends { lineTotal: number; unitPrice?: n
  * VAT rate, advance percentage and optional discount / fixed advance. All
  * totals are derived here — never taken from the request body.
  *
- * Money model:
+ * Money model (discount BEFORE VAT — Oman VAT compliance):
  *   subtotal   = Σ line totals (stored clean — the fee is NOT baked in here)
  *   feeNet     = additionalFee ÷ (1 + vatRate)   (0 unless subtotal ≥ threshold)
- *   vatAmount  = (subtotal + feeNet) × vatRate
- *   total      = subtotal + feeNet + vatAmount − discountAmount
+ *   taxableBase= (subtotal + feeNet) − discountAmount   (the net, capped ≥ 0)
+ *   vatAmount  = taxableBase × vatRate
+ *   total      = taxableBase + vatAmount
  *   advance    = fixed override, else total × advancePct%
  * The additional fee is VAT-inclusive, so `total` rises by exactly additionalFee.
  * It carries no visible line — spreadAdditionalFee() folds it into item prices
@@ -157,11 +158,13 @@ export function computeQuoteTotals(
   const additionalFee = feeAmount > 0 && feeThreshold > 0 && subtotal >= feeThreshold ? feeAmount : 0;
   const feeNet = round3(additionalFee / (1 + safeVatRate));
 
-  const taxableBase = round3(subtotal + feeNet);
+  // VAT is charged on the NET amount AFTER the discount (Oman VAT law): the
+  // discount comes off the pre-VAT base first, then VAT applies to what remains.
+  const preVatBase = round3(subtotal + feeNet);
+  const discountAmount = Math.min(preVatBase, Math.max(0, round3(num(opts.discountAmount, 0))));
+  const taxableBase = round3(preVatBase - discountAmount);
   const vatAmount = round3(taxableBase * safeVatRate);
-  const grossTotal = round3(taxableBase + vatAmount);
-  const discountAmount = Math.min(grossTotal, Math.max(0, round3(num(opts.discountAmount, 0))));
-  const total = round3(grossTotal - discountAmount);
+  const total = round3(taxableBase + vatAmount);
 
   let advanceIsFixed = false;
   let advanceAmount: number;

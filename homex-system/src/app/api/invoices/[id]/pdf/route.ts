@@ -153,8 +153,9 @@ ${pdfToolbar(`/quotations/${q.id}`)}
     </div>` : ""}
     <div class="totals-card">
       <div class="tt sub"><span class="l">${D("الإجمالي الفرعي", "Subtotal")}</span><span class="v">${fmtCur(displaySubtotal)} <span style="color:var(--muted);font-weight:600">${D("ر.ع", "OMR")}</span></span></div>
+      ${q.discountAmount > 0 ? `<div class="tt"><span class="l">${D("الخصم", "Discount")}</span><span class="v" style="color:#a4442f">− ${fmtCur(q.discountAmount)}</span></div>
+      <div class="tt"><span class="l">${D("الصافي بعد الخصم", "Net after discount")}</span><span class="v">${fmtCur(displaySubtotal - q.discountAmount)}</span></div>` : ""}
       <div class="tt"><span class="l">${D("ضريبة القيمة المضافة", "VAT")} ${(q.vatRate * 100).toFixed(0)}%</span><span class="v">${fmtCur(q.vatAmount)}</span></div>
-      ${q.discountAmount > 0 ? `<div class="tt"><span class="l">${D("الخصم", "Discount")}</span><span class="v" style="color:#a4442f">− ${fmtCur(q.discountAmount)}</span></div>` : ""}
       <div class="tt grand"><span class="l">${D("المبلغ الإجمالي", "Grand total")}</span><span class="v">${fmtCur(q.total)} ${D("ر.ع", "OMR")}</span></div>
     </div>
   </div>

@@ -107,19 +107,23 @@ export default function NewQuotationPage() {
 
   const round3 = (n: number) => Math.round(n * 1000) / 1000;
   const subtotal = items.reduce((s, i) => s + i.lineTotal, 0);
-  const vat = round3(subtotal * vatRate);
   // Hidden additional fee (VAT-inclusive) auto-added once works ≥ threshold.
-  // Kept gross here so the shown total matches what the server stores exactly.
   const additionalFee = feeAmount > 0 && feeThreshold > 0 && subtotal >= feeThreshold ? round3(feeAmount) : 0;
-  const grossTotal = round3(subtotal + vat + additionalFee);
-  const discountAmt = Math.min(grossTotal, Math.max(0, discount || 0));
-  const total = round3(grossTotal - discountAmt);
+  const feeNet = round3(additionalFee / (1 + vatRate));
+  // Discount comes off the NET BEFORE VAT (Oman VAT law); VAT is on the net.
+  const preVat = round3(subtotal + feeNet);
+  const discountAmt = Math.min(preVat, Math.max(0, discount || 0));
+  const taxable = round3(preVat - discountAmt);
+  const vat = round3(taxable * vatRate);
+  const total = round3(taxable + vat);
   const advance = advanceOverride != null
     ? Math.min(total, Math.max(0, advanceOverride))
     : round3(total * (advancePct / 100));
   const remaining = round3(total - advance);
   // One-tap "round" helpers: drop the fils so the figure is a whole rial.
-  const roundTotalDown = () => setDiscount(round3(discountAmt + (total - Math.floor(total))));
+  // Reduce the grand total down to a whole rial. Since VAT applies after the
+  // discount, an extra X of discount lowers the total by X×(1+vat), so divide.
+  const roundTotalDown = () => setDiscount(round3(discountAmt + (total - Math.floor(total)) / (1 + vatRate)));
   const roundAdvanceDown = () => setAdvanceOverride(Math.floor(advance));
 
   const fmtCur = (n: number) => `${n.toFixed(3)} ${t("omr")}`;
@@ -694,10 +698,6 @@ export default function NewQuotationPage() {
                     <span className="text-gray-500">{t("subtotal")}</span>
                     <span className="font-bold font-mono-en">{fmtCur(subtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">{t("vat")} ({(vatRate * 100).toFixed(0)}%)</span>
-                    <span className="font-bold font-mono-en">{fmtCur(vat)}</span>
-                  </div>
                   {additionalFee > 0 && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">{t("addFeeRow")}</span>
@@ -710,6 +710,10 @@ export default function NewQuotationPage() {
                       <span className="font-bold font-mono-en text-[#a4442f]">− {fmtCur(discountAmt)}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">{t("vat")} ({(vatRate * 100).toFixed(0)}%)</span>
+                    <span className="font-bold font-mono-en">{fmtCur(vat)}</span>
+                  </div>
                   <div className="flex justify-between text-base pt-2 border-t border-gray-200">
                     <span className="font-bold">{t("grandTotal")}</span>
                     <span className="font-black font-mono-en text-lg">{fmtCur(total)}</span>
@@ -808,10 +812,6 @@ export default function NewQuotationPage() {
                 <span className="text-gray-400 text-sm">{t("subtotal")}</span>
                 <span className="font-bold font-mono-en">{fmtCur(subtotal)}</span>
               </div>
-              <div className="flex justify-between items-center mb-3">
-                <span className="text-gray-400 text-sm">{t("vat")} ({(vatRate * 100).toFixed(0)}%)</span>
-                <span className="font-bold font-mono-en">{fmtCur(vat)}</span>
-              </div>
               {additionalFee > 0 && (
                 <div className="flex justify-between items-center mb-3">
                   <span className="text-gray-400 text-sm">{t("addFeeRow")}</span>
@@ -824,6 +824,10 @@ export default function NewQuotationPage() {
                   <span className="font-bold font-mono-en text-red-300">− {fmtCur(discountAmt)}</span>
                 </div>
               )}
+              <div className="flex justify-between items-center mb-3">
+                <span className="text-gray-400 text-sm">{t("vat")} ({(vatRate * 100).toFixed(0)}%)</span>
+                <span className="font-bold font-mono-en">{fmtCur(vat)}</span>
+              </div>
               <div className="flex justify-between items-center pt-3 border-t border-gray-700">
                 <span className="font-bold text-lg">{t("finalTotal")}</span>
                 <span className="text-2xl font-black font-mono-en">{fmtCur(total)}</span>
