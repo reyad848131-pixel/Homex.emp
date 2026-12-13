@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/settings";
 import { getRolePermissions } from "@/lib/permissions";
 import { applyQuoteLocation } from "@/lib/quote-location";
 import { quoteDeleteEditorIds, canDeleteQuotes } from "@/lib/quote-delete-access";
+import { mergeSheets, computeQuoteSheets } from "@/lib/sheets";
 import QuoteDetailClient from "./quote-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -58,10 +59,21 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
 
   const settings = await getSettings().catch(() => ({} as Record<string, string>));
 
+  // Internal wood-sheet estimate for this quote (sum over its items, from the
+  // central Sheets list). Computed server-side and only passed to internal money
+  // managers — never reaches the customer page/PDF.
+  let initialSheets = 0;
+  if (quotation && canManageMoney) {
+    let storedSheets: unknown = {};
+    try { storedSheets = JSON.parse(settings.sheets || "{}"); } catch { storedSheets = {}; }
+    initialSheets = computeQuoteSheets(quotation.items as any, mergeSheets(storedSheets)).sheets;
+  }
+
   return (
     <QuoteDetailClient
       id={id}
       initialQuote={initialQuote}
+      initialSheets={initialSheets}
       initialTerms={settings.terms_conditions || ""}
       initialSelfApprove={settings.allow_self_approve !== "false"}
       initialMe={user ? { id: user.id, role: user.role } : null}

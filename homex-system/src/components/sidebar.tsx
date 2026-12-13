@@ -29,6 +29,7 @@ import {
   CalendarClock,
   LifeBuoy,
   Ruler,
+  SquareStack,
   Camera,
   AlertTriangle,
   Trash2,
@@ -99,6 +100,7 @@ const allItems: Array<{ href: string; labelKey: TranslationKey; icon: any; perm?
   { href: "/error-logs", labelKey: "errorLogs", icon: AlertTriangle, perm: ["audit"] },
   { href: "/import", labelKey: "importExcel", icon: FileSpreadsheet, perm: ["settings"] },
   { href: "/pricing", labelKey: "pricingTitle", icon: Tag, perm: undefined },
+  { href: "/sheets", labelKey: "sheetsTitle", icon: SquareStack, perm: undefined },
   { href: "/catalog", labelKey: "catalogTitle", icon: Palette, perm: undefined },
   { href: "/foreman", labelKey: "foremanTitle", icon: HardHat, perm: undefined },
   { href: "/settings", labelKey: "settings", icon: Settings, perm: ["settings"] },
@@ -147,6 +149,7 @@ export function Sidebar({ user, permissions, canAccessSettings, canManagePricing
   // never by the generic "settings" permission.
   ).filter((it) => it.href !== "/settings" || canAccessSettings)
    .filter((it) => it.href !== "/pricing" || canManagePricing)
+   .filter((it) => it.href !== "/sheets" || canManagePricing)
    .filter((it) => it.href !== "/catalog" || canManageCatalog)
    .filter((it) => it.href !== "/foreman" || canAccessForeman)
    .filter((it) => it.href !== "/store" || canAccessStore)

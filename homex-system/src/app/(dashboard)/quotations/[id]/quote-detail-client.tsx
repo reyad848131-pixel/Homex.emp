@@ -14,6 +14,7 @@ import {
   ArrowRight, Printer, Trash2, CheckCircle, XCircle, Send,
   Clock, FileText, User, MapPin, Phone, Pencil, Download, Copy, MessageCircle, CalendarDays,
   CreditCard, Plus, Banknote, RotateCcw, Receipt, MessageSquare, AlertCircle, Share2, Users,
+  Lock, SquareStack,
 } from "lucide-react";
 import Link from "next/link";
 import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
@@ -93,6 +94,7 @@ const PAYMENT_METHOD_KEYS: Record<string, TranslationKey> = {
 export default function QuoteDetailClient({
   id,
   initialQuote,
+  initialSheets = 0,
   initialTerms,
   initialSelfApprove,
   initialMe,
@@ -104,6 +106,7 @@ export default function QuoteDetailClient({
 }: {
   id: string;
   initialQuote: QuotationDetail | null;
+  initialSheets?: number;
   initialTerms: string;
   initialSelfApprove: boolean;
   initialMe: { id: string; role: string } | null;
@@ -803,6 +806,19 @@ export default function QuoteDetailClient({
                 <span className="font-bold font-mono-en text-green-600">{fmtCur(q.advanceAmount)}</span>
               </div>
             </div>
+
+            {/* Internal wood-sheet estimate — managers only, never shown to the
+                customer (absent from the PDF, share link and print). */}
+            {initialCanManageMoney && initialSheets > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2.5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  <Lock className="w-3.5 h-3.5" /> {t("sheetsInternalOnly")}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-black text-amber-800 dark:text-amber-200">
+                  <SquareStack className="w-4 h-4" /> {t("sheetsNeeded")}: <span className="font-mono-en">{initialSheets}</span>
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
