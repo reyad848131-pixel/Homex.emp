@@ -208,6 +208,13 @@ export default function ReportsPage() {
               </button>
             ))}
           </div>
+          <a
+            href="/api/invoices/export"
+            className="flex items-center gap-2 px-3 py-1.5 border border-gray-200 dark:border-gray-700 rounded text-sm font-bold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            {t("rpExportInvoices")}
+          </a>
           <button
             onClick={() => window.print()}
             className="flex items-center gap-2 px-3 py-1.5 border border-gray-200 dark:border-gray-700 rounded text-sm font-bold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"

@@ -63,6 +63,7 @@ export default function ExpensesPage() {
   const [date, setDate] = useState(todayISO());
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [catFilter, setCatFilter] = useState<string>("all");
 
   const load = useCallback(() => {
     setRows(null);
@@ -76,7 +77,12 @@ export default function ExpensesPage() {
   }, [period, range]);
   useEffect(() => { load(); }, [load]);
 
-  const total = (rows || []).reduce((s, e) => s + e.amount, 0);
+  // Client-side category filter over the already-loaded rows.
+  const shown = useMemo(
+    () => (!rows ? [] : catFilter === "all" ? rows : rows.filter((e) => e.category === catFilter)),
+    [rows, catFilter],
+  );
+  const total = shown.reduce((s, e) => s + e.amount, 0);
   const fmt = (n: number) => `${n.toFixed(3)} ${t("omr")}`;
 
   const add = async () => {
@@ -181,16 +187,29 @@ export default function ExpensesPage() {
         </div>
       )}
 
+      {/* Category filter */}
+      <div className="flex gap-2 overflow-x-auto pb-1 mb-3">
+        {["all", ...CATEGORIES].map((c) => (
+          <button key={c} onClick={() => setCatFilter(c)}
+            className={cn("flex-none px-3 h-8 rounded-full text-xs font-bold border transition-colors",
+              catFilter === c
+                ? "bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-gray-900 dark:border-white"
+                : "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700")}>
+            {c === "all" ? t("wcAll") : t(CAT_KEY[c] || "expCatOther")}
+          </button>
+        ))}
+      </div>
+
       {/* List */}
       {rows === null ? (
         <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
-      ) : rows.length === 0 ? (
+      ) : shown.length === 0 ? (
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-12 text-center text-gray-400">
           <Wallet className="w-10 h-10 mx-auto mb-3 opacity-40" /> {t("expNone")}
         </div>
       ) : (
         <div className="space-y-2">
-          {rows.map((e) => (
+          {shown.map((e) => (
             <div key={e.id} className="flex items-center justify-between gap-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">

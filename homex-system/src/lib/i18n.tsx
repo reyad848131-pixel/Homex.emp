@@ -527,6 +527,7 @@ const translations = {
   rpSalesHint: { ar: "قيمة العقود المؤكدة", en: "value of confirmed contracts" },
   rpMonthlyFinance: { ar: "المبيعات مقابل التكاليف (١٢ شهر)", en: "Sales vs costs (12 months)" },
   rpExportFinance: { ar: "تصدير مالي (Excel)", en: "Export finance (Excel)" },
+  rpExportInvoices: { ar: "الفواتير (Excel)", en: "Invoices (Excel)" },
   rpColMonth: { ar: "الشهر", en: "Month" },
   expenses: { ar: "المصروفات", en: "Expenses" },
   expTitle: { ar: "المصروفات والتكاليف", en: "Expenses & costs" },

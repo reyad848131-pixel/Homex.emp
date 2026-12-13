@@ -4,13 +4,16 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { roundMoney } from "@/lib/utils";
 import { curtainCountFromDesc } from "@/lib/order-rules";
+import { getLocale } from "@/lib/i18n-server";
+import { govLabel, wilayatLabel } from "@/lib/oman-locations-i18n";
+import { displayName } from "@/lib/translit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const STATUS_AR: Record<string, string> = {
-  placed: "تم الطلب", awaiting: "بإنتظار التصنيع", manufacturing: "قيد التصنيع",
-  completed: "مكتمل", ready: "جاهز للتوصيل", delivered: "تم التوصيل",
+const STATUS: Record<string, [string, string]> = {
+  placed: ["تم الطلب", "Placed"], awaiting: ["بإنتظار التصنيع", "Awaiting"], manufacturing: ["قيد التصنيع", "Manufacturing"],
+  completed: ["مكتمل", "Completed"], ready: ["جاهز للتوصيل", "Ready"], delivered: ["تم التوصيل", "Delivered"],
 };
 
 type Row = {
@@ -23,6 +26,15 @@ export async function GET(_req: NextRequest) {
   try {
     const session = await getAuth();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const locale = await getLocale();
+    const en = locale === "en";
+    const D = (ar: string, e: string) => (en ? e : ar);
+    const rtl = !en;
+    const dloc = en ? "en-GB" : "ar-OM";
+    const nm = (s: string | null | undefined) => displayName(s || "", locale);
+    const placeOf = (gov?: string | null, wil?: string | null, fallback?: string | null) =>
+      [govLabel(gov || "", locale), wilayatLabel(wil || "", locale)].filter(Boolean).join(" – ") || fallback || "";
 
     const quotes = await prisma.quotation.findMany({
       where: { status: { not: "declined" }, items: { some: { categoryId: "curtains" } } },
@@ -40,10 +52,10 @@ export async function GET(_req: NextRequest) {
       const our = co?.ourPrice != null ? co.ourPrice : curtainTotal;
       const outside = co?.outsidePrice ?? 0;
       return {
-        name: q.customer?.name || "",
+        name: nm(q.customer?.name),
         date: q.deliveryDate ? new Date(q.deliveryDate) : null,
         phone: q.customer?.phone ? `${q.customer.phoneCode || ""}${q.customer.phone}` : "",
-        place: [q.customer?.governorate, q.customer?.wilayat].filter(Boolean).join(" – ") || q.deliveryLocation || "",
+        place: placeOf(q.customer?.governorate, q.customer?.wilayat, q.deliveryLocation),
         bill: co?.advanceBillNo || "",
         our: roundMoney(our), outside: roundMoney(outside), diff: roundMoney(our - outside),
         manufacturer: co?.manufacturer || "",
@@ -56,7 +68,7 @@ export async function GET(_req: NextRequest) {
     for (const co of standaloneRows) {
       const our = co.ourPrice ?? 0, outside = co.outsidePrice ?? 0;
       rows.push({
-        name: co.custName || "", date: co.deliveryDate ? new Date(co.deliveryDate) : null,
+        name: nm(co.custName), date: co.deliveryDate ? new Date(co.deliveryDate) : null,
         phone: co.custPhone ? `${co.custPhoneCode || ""}${co.custPhone}` : "",
         place: co.place || "", bill: co.advanceBillNo || "",
         our: roundMoney(our), outside: roundMoney(outside), diff: roundMoney(our - outside),
@@ -70,19 +82,19 @@ export async function GET(_req: NextRequest) {
     });
 
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("طلبات الستائر", { views: [{ rightToLeft: true }] });
+    const ws = wb.addWorksheet(D("طلبات الستائر", "Curtain orders"), { views: [{ rightToLeft: rtl }] });
     ws.columns = [
-      { header: "م", key: "no", width: 6 },
-      { header: "الاسم", key: "name", width: 24 },
-      { header: "تاريخ التوصيل", key: "date", width: 14 },
-      { header: "الهاتف", key: "phone", width: 16 },
-      { header: "المكان", key: "place", width: 16 },
-      { header: "عدد الستائر", key: "count", width: 10 },
-      { header: "رقم السند", key: "bill", width: 12 },
-      { header: "سعرنا", key: "our", width: 12 },
-      { header: "سعر المورّد", key: "outside", width: 12 },
-      { header: "الفارق", key: "diff", width: 12 },
-      { header: "حالة العمل", key: "status", width: 16 },
+      { header: D("م", "#"), key: "no", width: 6 },
+      { header: D("الاسم", "Name"), key: "name", width: 24 },
+      { header: D("تاريخ التوصيل", "Delivery date"), key: "date", width: 14 },
+      { header: D("الهاتف", "Phone"), key: "phone", width: 16 },
+      { header: D("المكان", "Place"), key: "place", width: 18 },
+      { header: D("عدد الستائر", "Curtains"), key: "count", width: 10 },
+      { header: D("رقم السند", "Bill no."), key: "bill", width: 12 },
+      { header: D("سعرنا", "Our price"), key: "our", width: 12 },
+      { header: D("سعر المورّد", "Supplier price"), key: "outside", width: 13 },
+      { header: D("الفارق", "Margin"), key: "diff", width: 12 },
+      { header: D("حالة العمل", "Status"), key: "status", width: 16 },
     ];
     ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
     ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF6F7E62" } };
@@ -90,15 +102,15 @@ export async function GET(_req: NextRequest) {
     let totalOur = 0, totalOut = 0, totalDiff = 0, totalCount = 0;
     rows.forEach((r, i) => {
       ws.addRow({
-        no: i + 1, name: r.name, date: r.date ? r.date.toLocaleDateString("en-GB") : "",
+        no: i + 1, name: r.name, date: r.date ? r.date.toLocaleDateString(dloc) : "",
         phone: r.phone, place: r.place, count: r.count || "", bill: r.bill,
         our: r.our || 0, outside: r.outside || 0, diff: r.diff || 0,
-        status: STATUS_AR[r.status] || r.status,
+        status: STATUS[r.status]?.[en ? 1 : 0] || r.status,
       });
       totalOur += r.our; totalOut += r.outside; totalDiff += r.diff; totalCount += r.count;
     });
 
-    const totalRow = ws.addRow({ name: "الإجمالي", count: totalCount, our: roundMoney(totalOur), outside: roundMoney(totalOut), diff: roundMoney(totalDiff) });
+    const totalRow = ws.addRow({ name: D("الإجمالي", "Total"), count: totalCount, our: roundMoney(totalOur), outside: roundMoney(totalOut), diff: roundMoney(totalDiff) });
     totalRow.font = { bold: true };
     totalRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFEFEF" } };
     ["our", "outside", "diff"].forEach((k) => { ws.getColumn(k).numFmt = "0.000"; });

@@ -3,7 +3,8 @@ import ExcelJS from "exceljs";
 import { getAuth } from "@/lib/auth";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { getForemanReport } from "@/lib/foreman";
-import { tmsg } from "@/lib/i18n-server";
+import { tmsg, getLocale } from "@/lib/i18n-server";
+import { displayName } from "@/lib/translit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,27 +26,32 @@ export async function GET(req: NextRequest) {
 
     if (sp.get("format") !== "xlsx") return NextResponse.json(report);
 
+    const locale = await getLocale();
+    const en = locale === "en";
+    const D = (ar: string, e: string) => (en ? e : ar);
+    const rtl = !en;
+
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("الأداء");
-    ws.views = [{ rightToLeft: true }];
+    const ws = wb.addWorksheet(D("الأداء", "Performance"));
+    ws.views = [{ rightToLeft: rtl }];
     ws.columns = [
-      { header: "العامل", key: "name", width: 22 },
-      { header: "مهام منجزة", key: "tasksDone", width: 14 },
-      { header: "تركيبات", key: "installs", width: 12 },
-      { header: "أيام حضور", key: "daysPresent", width: 12 },
-      { header: "أيام غياب", key: "daysAbsent", width: 12 },
-      { header: "غياب صباحي", key: "amAbsent", width: 12 },
-      { header: "غياب مسائي", key: "pmAbsent", width: 12 },
+      { header: D("العامل", "Worker"), key: "name", width: 22 },
+      { header: D("مهام منجزة", "Tasks done"), key: "tasksDone", width: 14 },
+      { header: D("تركيبات", "Installs"), key: "installs", width: 12 },
+      { header: D("أيام حضور", "Days present"), key: "daysPresent", width: 12 },
+      { header: D("أيام غياب", "Days absent"), key: "daysAbsent", width: 12 },
+      { header: D("غياب صباحي", "AM absent"), key: "amAbsent", width: 12 },
+      { header: D("غياب مسائي", "PM absent"), key: "pmAbsent", width: 12 },
     ];
     ws.getRow(1).font = { bold: true };
-    for (const r of report.rows) ws.addRow(r);
+    for (const r of report.rows) ws.addRow({ ...r, name: displayName((r as { name?: string }).name || "", locale) });
 
     // Second sheet: productivity per stage / section.
-    const ws2 = wb.addWorksheet("حسب القسم");
-    ws2.views = [{ rightToLeft: true }];
+    const ws2 = wb.addWorksheet(D("حسب القسم", "By section"));
+    ws2.views = [{ rightToLeft: rtl }];
     ws2.columns = [
-      { header: "القسم / المرحلة", key: "stage", width: 24 },
-      { header: "قطع منجزة", key: "count", width: 14 },
+      { header: D("القسم / المرحلة", "Section / stage"), key: "stage", width: 24 },
+      { header: D("قطع منجزة", "Pieces done"), key: "count", width: 14 },
     ];
     ws2.getRow(1).font = { bold: true };
     for (const s of report.byStage || []) ws2.addRow(s);

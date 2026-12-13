@@ -23,6 +23,7 @@ import {
   X,
   Check,
   Filter,
+  FileSpreadsheet,
   Package,
   Camera,
   HardHat,
@@ -238,6 +239,19 @@ export function WorkOrdersClient({ initialData }: { initialData: { quotations: W
     setNavLabel(label);
   }, []);
 
+  // Same filters as the list, for the Excel export link.
+  const exportUrl = () => {
+    const params = new URLSearchParams();
+    if (activeFilter) params.set("workStatus", activeFilter);
+    if (alertFilter === "orange") params.set("hasOrange", "true");
+    if (alertFilter === "red") params.set("hasRed", "true");
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (deliveryFrom) params.set("boardFrom", deliveryFrom);
+    if (deliveryTo) params.set("boardTo", deliveryTo);
+    const s = params.toString();
+    return `/api/work-orders/export${s ? `?${s}` : ""}`;
+  };
+
   const fetchData = useCallback(() => {
     const params = new URLSearchParams();
     if (activeFilter) params.set("workStatus", activeFilter);
@@ -438,13 +452,22 @@ export function WorkOrdersClient({ initialData }: { initialData: { quotations: W
           <Truck className="w-6 h-6" />
           {t("workOrdersTitle")}
         </h1>
-        <button
-          onClick={() => setShowFilters(!showFilters)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-bold border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors lg:hidden"
-        >
-          <Filter className="w-4 h-4" />
-          {t("filter")}
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href={exportUrl()}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            Excel
+          </a>
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors lg:hidden"
+          >
+            <Filter className="w-4 h-4" />
+            {t("filter")}
+          </button>
+        </div>
       </div>
 
       <DateDrillNav onChange={handleDateNav} />

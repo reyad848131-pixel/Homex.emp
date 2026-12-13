@@ -3,16 +3,17 @@ import ExcelJS from "exceljs";
 import { getAuth } from "@/lib/auth";
 import { foremanAccessIds, canAccessForeman } from "@/lib/foreman-access";
 import { getAttendanceMonth } from "@/lib/foreman";
-import { tmsg } from "@/lib/i18n-server";
+import { tmsg, getLocale } from "@/lib/i18n-server";
+import { displayName } from "@/lib/translit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Short status code for a shift. ح = present, م = onsite, غ = absent, – = none.
-function code(s?: string) {
-  if (s === "present") return "ح";
-  if (s === "onsite") return "م";
-  if (s === "absent") return "غ";
+// Short status code for a shift, in the viewer's language.
+function code(s: string | undefined, en: boolean) {
+  if (s === "present") return en ? "P" : "ح";
+  if (s === "onsite") return en ? "O" : "م";
+  if (s === "absent") return en ? "A" : "غ";
   return "–";
 }
 
@@ -33,24 +34,28 @@ export async function GET(req: NextRequest) {
 
     if (sp.get("format") !== "xlsx") return NextResponse.json(report);
 
+    const locale = await getLocale();
+    const en = locale === "en";
+    const D = (ar: string, e: string) => (en ? e : ar);
+
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet(`${year}-${String(month).padStart(2, "0")}`);
-    ws.views = [{ rightToLeft: true }];
+    ws.views = [{ rightToLeft: !en }];
     const cols: Partial<ExcelJS.Column>[] = [
-      { header: "العامل", key: "name", width: 20 },
-      { header: "حضور", key: "present", width: 8 },
-      { header: "غياب", key: "absent", width: 8 },
-      { header: "نسبة %", key: "pct", width: 8 },
+      { header: D("العامل", "Worker"), key: "name", width: 20 },
+      { header: D("حضور", "Present"), key: "present", width: 8 },
+      { header: D("غياب", "Absent"), key: "absent", width: 8 },
+      { header: D("نسبة %", "%"), key: "pct", width: 8 },
     ];
     for (let d = 1; d <= report.daysInMonth; d++) cols.push({ header: String(d), key: `d${d}`, width: 6 });
     ws.columns = cols;
     ws.getRow(1).font = { bold: true };
 
     for (const r of report.rows) {
-      const row: any = { name: r.name, present: r.present, absent: r.absent, pct: r.pct == null ? "" : `${r.pct}%` };
+      const row: any = { name: displayName(r.name || "", locale), present: r.present, absent: r.absent, pct: r.pct == null ? "" : `${r.pct}%` };
       for (let d = 1; d <= report.daysInMonth; d++) {
         const cell = (r.days as any)[d];
-        row[`d${d}`] = cell ? `${code(cell.am)}/${code(cell.pm)}` : "";
+        row[`d${d}`] = cell ? `${code(cell.am, en)}/${code(cell.pm, en)}` : "";
       }
       ws.addRow(row);
     }
