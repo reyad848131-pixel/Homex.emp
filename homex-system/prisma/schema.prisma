@@ -253,6 +253,7 @@ model Customer {
   creator         Employee         @relation(fields: [createdBy], references: [id])
   quotations      Quotation[]
   serviceRequests ServiceRequest[]
+  measurementRequests MeasurementRequest[]
 
   @@index([createdBy])
   @@index([phone])
@@ -413,6 +414,7 @@ model Quotation {
   payments Payment[]
   invoice  Invoice?
   serviceRequests ServiceRequest[]
+  measurementRequests MeasurementRequest[]
   materialOrders  MaterialOrder[]
   curtainOrder    CurtainOrder?
   installCrews    InstallCrew[]
@@ -514,6 +516,40 @@ model ServiceRequest {
   @@index([quotationId])
   @@index([customerId])
   @@map("service_requests")
+}
+
+// On-site measurement visits: people we must visit to take measurements before
+// (or for) an order. Standalone module mirroring ServiceRequest exactly, but
+// single-purpose (no type). Status: open | scheduled | resolved (measured).
+model MeasurementRequest {
+  id            String    @id @default(cuid())
+  // Either linked to an existing quotation, or to a customer created straight
+  // from the request (a brand-new customer with no quote yet). Both optional.
+  quotationId   String?   @map("quotation_id")
+  customerId    String?   @map("customer_id")
+  // Per-request contact SNAPSHOT: shows exactly the data typed for IT, never
+  // pulled from an old quote/customer. The customer link is background only.
+  reqName        String?  @map("req_name")
+  reqPhone       String?  @map("req_phone")
+  reqPhoneCode   String?  @map("req_phone_code")
+  reqGovernorate String?  @map("req_governorate")
+  reqWilayat     String?  @map("req_wilayat")
+  reason        String?
+  status        String    @default("open")        // open | scheduled | resolved
+  scheduledDate DateTime? @map("scheduled_date")
+  technician    String?
+  notes         String?
+  createdBy     String    @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  resolvedAt    DateTime? @map("resolved_at")
+
+  quotation Quotation? @relation(fields: [quotationId], references: [id])
+  customer  Customer?  @relation(fields: [customerId], references: [id])
+
+  @@index([status])
+  @@index([quotationId])
+  @@index([customerId])
+  @@map("measurement_requests")
 }
 
 model Invoice {

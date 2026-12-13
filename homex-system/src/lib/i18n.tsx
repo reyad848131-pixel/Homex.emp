@@ -938,6 +938,18 @@ const translations = {
   markResolved: { ar: "إغلاق الطلب", en: "Resolve" },
   scheduleVisit: { ar: "جدولة زيارة", en: "Schedule visit" },
   noServiceRequests: { ar: "لا يوجد طلبات صيانة أو مرتجعات", en: "No service or return requests" },
+  // Measurements module (standalone, mirrors service & returns)
+  measurementsTitle: { ar: "القياسات", en: "Measurements" },
+  newMeasurement: { ar: "طلب قياس جديد", en: "New measurement" },
+  measurementNote: { ar: "ملاحظة / الوصف", en: "Note / description" },
+  addMeasurement: { ar: "إضافة الطلب", en: "Add request" },
+  msExistingHint: { ar: "زبون له عرض سعر سابق — نربط الطلب بآخر عرض له تلقائياً.", en: "A customer with a previous quote — we link the request to their latest quote automatically." },
+  msNewHint: { ar: "زبون جديد بدون عرض — نضيفه للنظام ونسجّل الطلب باسمه مباشرة.", en: "A new customer with no quote — we add them to the system and register the request under their name." },
+  msOpen: { ar: "مفتوح", en: "Open" },
+  msScheduled: { ar: "مجدول", en: "Scheduled" },
+  msResolved: { ar: "تم القياس", en: "Measured" },
+  markMeasured: { ar: "تم القياس", en: "Mark measured" },
+  noMeasurements: { ar: "لا يوجد طلبات قياس", en: "No measurement requests" },
   raisedOn: { ar: "أُنشئ في", en: "Raised on" },
   allRequests: { ar: "الكل", en: "All" },
   // Approval workflow + manager edit override
