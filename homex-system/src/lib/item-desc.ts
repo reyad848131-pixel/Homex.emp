@@ -1,5 +1,5 @@
 // An item's description is auto-built as parts joined by " · " (e.g.
-// "مطبخ 2.6م · MDF - 2 Unit · اكسسوارات المطبخ: درج، سلة · ملاحظة"). Parsing it
+// "مطبخ 2.6م · HMR - 2 Unit · اكسسوارات المطبخ: درج، سلة · ملاحظة"). Parsing it
 // lets every screen render it structured instead of one long line: a title
 // (with measurements), accessories broken into chips, and the rest as tags.
 export interface ParsedDesc {

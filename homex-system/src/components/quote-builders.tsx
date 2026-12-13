@@ -579,7 +579,7 @@ function KitchenBuilder({ config, governorate, wilayat, onUpdate, initial }: { c
       return c > 1 ? `${a.name} ×${c}` : a.name;
     });
     const accPart = names.length ? ` · ${t("kitchenAccessories")}: ${names.join("، ")}` : "";
-    const desc = withNote(`مطبخ MDF - ${unitLabel} - ${length}م${accPart}${light.lightDesc}`, note);
+    const desc = withNote(`مطبخ HMR - ${unitLabel} - ${length}م${accPart}${light.lightDesc}`, note);
     const extrasBreakdown = [
       island !== "none" ? { label: `جزيرة ${island === "small" ? "صغيرة" : "كبيرة"}`, qty: 1, unitPrice: ISLAND_PRICES[island], total: ISLAND_PRICES[island] } : null,
       ...accessories.filter((a) => accCount(a.id) > 0).map((a) => ({ label: a.name, qty: accCount(a.id), unitPrice: a.price, total: accCount(a.id) * a.price })),

@@ -43,6 +43,11 @@ export function hideBackPanelFromDesc(desc: string): string {
   return desc
     .replace(/\s*·\s*خلفية\s*١٨\s*ملي[^·]*/g, "")
     .replace(/^خلفية\s*١٨\s*ملي[^·]*·\s*/g, "")
+    // Kitchens were mislabelled "مطبخ MDF"; the correct board is HMR. Fix this
+    // exact phrase on the customer-facing surfaces (online view + PDF) so legacy
+    // quotes never show MDF, even before the stored data is migrated. Scoped to
+    // kitchens only — a bare "MDF" on another product is left untouched.
+    .split("مطبخ MDF").join("مطبخ HMR")
     .trim();
 }
 

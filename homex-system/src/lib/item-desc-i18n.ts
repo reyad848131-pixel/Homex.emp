@@ -1,5 +1,5 @@
 // Auto-built item descriptions are generated in Arabic by the quote builders
-// (e.g. "مطبخ MDF - شكل حرف L - 6م - إضاءة ×3"). For an English viewer we
+// (e.g. "مطبخ HMR - شكل حرف L - 6م - إضاءة ×3"). For an English viewer we
 // translate the KNOWN builder vocabulary token-by-token, so the accountant reads
 // the items in English on screen and in documents. Free-text notes the user
 // typed and open-ended accessory part names are left as-is (we only know the
@@ -55,7 +55,9 @@ const PHRASES: [string, string][] = [
   ["جزيرة صغيرة", "Small island"],
   ["جزيرة كبيرة", "Large island"],
   ["زجاج ستوريج", "Storage glass"],
-  ["مطبخ MDF", "Kitchen MDF"],
+  ["مطبخ HMR", "Kitchen HMR"],
+  // Legacy: kitchens were mislabelled MDF; always show HMR (the correct board).
+  ["مطبخ MDF", "Kitchen HMR"],
   ["كوفي كورنر", "Coffee corner"],
   ["شكل حرف", ""],
   // ── single words ──
@@ -84,10 +86,20 @@ const PHRASES: [string, string][] = [
   ["كبيرة", "large"],
 ];
 
+// Kitchens were historically mislabelled "مطبخ MDF"; the correct board is HMR.
+// Normalise this exact phrase (kitchens only — never a bare "MDF" that may be a
+// different product's material) on EVERY render, in both languages, so legacy
+// quotes never show MDF to a customer even before the stored data is migrated.
+export function normalizeKitchenBoard(desc: string | null | undefined): string {
+  if (!desc) return desc || "";
+  return desc.split("مطبخ MDF").join("مطبخ HMR");
+}
+
 export function translateItemDesc(desc: string | null | undefined, locale: string): string {
-  if (!desc || locale !== "en") return desc || "";
+  if (!desc) return "";
+  if (locale !== "en") return normalizeKitchenBoard(desc);
   // Arabic-Indic digits → Latin (some fixed labels like glass heights use them).
-  let s = desc.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  let s = normalizeKitchenBoard(desc).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
   for (const [ar, en] of PHRASES) s = s.split(ar).join(en);
   // Units — order matters: compound units before the bare metre.
   s = s.split("م.ط").join("RM");       // linear/running metre

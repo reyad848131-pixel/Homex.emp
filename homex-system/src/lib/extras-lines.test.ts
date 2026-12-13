@@ -48,6 +48,7 @@ describe("itemExtraLines", () => {
     expect(hideBackPanelFromDesc("خزانة عادية ٢×١م · زجاج: ٣م×١ · خلفية ١٨ملي 1م²"))
       .toBe("خزانة عادية ٢×١م · زجاج: ٣م×١");
     // unchanged when there is no back panel
+    expect(hideBackPanelFromDesc("مطبخ MDF - 2 Unit - 6م")).toBe("مطبخ HMR - 2 Unit - 6م");
     expect(hideBackPanelFromDesc("خزانة عادية ٢×١م · إضاءة ×٢"))
       .toBe("خزانة عادية ٢×١م · إضاءة ×٢");
   });
