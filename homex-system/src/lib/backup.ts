@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 
 // How many automatic snapshots to keep in the database.
-const RETENTION = 14;
+const RETENTION = 8;
 
 /**
  * Builds a full data snapshot of the system (excluding password hashes).
@@ -20,7 +20,7 @@ export async function buildBackup() {
       prisma.payment.findMany(),
       prisma.invoice.findMany(),
       prisma.settings.findMany(),
-      prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 1000 }),
+      prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 300 }),
     ]);
 
   return {

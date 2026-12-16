@@ -35,8 +35,21 @@ export function LiveFloorClient() {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 30000); // auto-refresh for a wall display
-    return () => clearInterval(id);
+    // Auto-refresh for a wall display. Kept at 5 min to limit database egress,
+    // and paused entirely while the tab/screen is hidden.
+    let id = setInterval(load, 300000);
+    const onVisibility = () => {
+      clearInterval(id);
+      if (!document.hidden) {
+        load();
+        id = setInterval(load, 300000);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   return (

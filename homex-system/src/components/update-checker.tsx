@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
-const CHECK_INTERVAL = 60_000;
+const CHECK_INTERVAL = 600_000;
 
 export function UpdateChecker() {
   const [updateAvailable, setUpdateAvailable] = useState(false);

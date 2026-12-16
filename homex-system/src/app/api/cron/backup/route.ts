@@ -43,9 +43,9 @@ export async function GET(req: NextRequest) {
 
     const row = await createSnapshot(isCron ? "auto" : "manual");
 
-    // Email the Excel backup weekly (Saturday) on cron, or on demand via ?email=1.
+    // Email the Excel backup weekly (Friday) on cron, or on demand via ?email=1.
     const forceEmail = req.nextUrl.searchParams.get("email") === "1";
-    const weekly = new Date().getDay() === 6; // Saturday
+    const weekly = new Date().getDay() === 5; // Friday
     let email: string | undefined;
     if (forceEmail || (isCron && weekly)) {
       email = await emailExcelBackup();
