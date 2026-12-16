@@ -11,6 +11,13 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const unreadOnly = searchParams.get("unread") === "true";
 
+    // Lightweight poll: just the unread badge count, no notification rows. The
+    // bell uses this on its interval and only loads the full list when opened.
+    if (searchParams.get("countOnly") === "true") {
+      const unreadCount = await prisma.notification.count({ where: { employeeId: user.id, isRead: false } });
+      return NextResponse.json({ unreadCount });
+    }
+
     const where: any = { employeeId: user.id };
     if (unreadOnly) where.isRead = false;
 

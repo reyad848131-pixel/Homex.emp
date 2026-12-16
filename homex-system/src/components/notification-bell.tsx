@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { useActivePoll } from "@/lib/use-active-poll";
 import Link from "next/link";
 
 interface Notification {
@@ -23,7 +24,16 @@ export function NotificationBell() {
   const ref = useRef<HTMLDivElement>(null);
   const { t, locale, dir } = useI18n();
 
-  const fetchNotifications = () => {
+  // Lightweight periodic poll: just the unread badge count.
+  const fetchCount = () => {
+    fetch("/api/notifications?countOnly=true")
+      .then((r) => r.json())
+      .then((data) => setUnreadCount(data.unreadCount || 0))
+      .catch(() => {});
+  };
+
+  // Full list — loaded only when the dropdown is opened.
+  const fetchList = () => {
     fetch("/api/notifications")
       .then((r) => r.json())
       .then((data) => {
@@ -33,24 +43,13 @@ export function NotificationBell() {
       .catch(() => {});
   };
 
-  useEffect(() => {
-    fetchNotifications();
-    let interval = setInterval(fetchNotifications, 300000);
+  // Poll the badge count every 5 min, but sleep while the tab is idle/hidden.
+  useActivePoll(fetchCount, 300000);
 
-    const handleVisibility = () => {
-      if (document.hidden) {
-        clearInterval(interval);
-      } else {
-        fetchNotifications();
-        interval = setInterval(fetchNotifications, 300000);
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, []);
+  // Load the actual notifications only when the user opens the dropdown.
+  useEffect(() => {
+    if (open) fetchList();
+  }, [open]);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {

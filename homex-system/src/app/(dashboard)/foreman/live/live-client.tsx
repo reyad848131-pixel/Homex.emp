@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useActivePoll } from "@/lib/use-active-poll";
 import Link from "next/link";
 import { Factory, Loader2, ArrowRight, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,24 +34,8 @@ export function LiveFloorClient() {
     fetch("/api/foreman/live").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { setRows(d.live); setAt(new Date()); } }).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    load();
-    // Auto-refresh for a wall display. Kept at 5 min to limit database egress,
-    // and paused entirely while the tab/screen is hidden.
-    let id = setInterval(load, 300000);
-    const onVisibility = () => {
-      clearInterval(id);
-      if (!document.hidden) {
-        load();
-        id = setInterval(load, 300000);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [load]);
+  // Auto-refresh the wall display every 5 min, but sleep while idle or hidden.
+  useActivePoll(load, 300000);
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6">
