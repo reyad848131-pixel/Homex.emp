@@ -1,22 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
-import { createSnapshot } from "@/lib/backup";
+import { buildBackup, createSnapshot } from "@/lib/backup";
 import { buildExportWorkbook } from "@/lib/excel";
 import { isEmailConfigured, sendMail } from "@/lib/email";
 import { notifyAdmins } from "@/lib/notifications";
 import { cronHeaderMatches } from "@/lib/cron-auth";
 
-// Emails a full Excel workbook of the data as an off-site backup. No-op unless
-// email is configured (RESEND_API_KEY + BACKUP_EMAIL).
-async function emailExcelBackup(): Promise<string> {
+// Emails the backup off-site to the company inbox (BACKUP_EMAIL): a readable
+// Excel workbook plus a complete JSON snapshot for restoring. No-op unless email
+// is configured (RESEND_API_KEY + BACKUP_EMAIL). This is the primary backup once
+// configured, so nothing needs to be stored in the database.
+async function emailBackup(): Promise<string> {
   if (!isEmailConfigured()) return "skipped";
   try {
-    const buffer = await buildExportWorkbook();
     const date = new Date().toISOString().split("T")[0];
+    const xlsx = await buildExportWorkbook();
+    const snapshot = await buildBackup();
+    const json = Buffer.from(JSON.stringify(snapshot));
     const res = await sendMail({
-      subject: `نسخة Homex الاحتياطية — ${date}`,
-      html: `<div dir="rtl" style="font-family:sans-serif">مرفق ملف Excel يحتوي كل بيانات Homex (العروض، العملاء، الدفعات) كنسخة احتياطية بتاريخ ${date}.</div>`,
-      attachments: [{ filename: `homex-backup-${date}.xlsx`, content: buffer.toString("base64") }],
+      subject: `النسخة الاحتياطية الأسبوعية — ${date}`,
+      html: `<div dir="rtl" style="font-family:sans-serif">مرفقة النسخة الاحتياطية الكاملة بتاريخ ${date}:<br>• ملف Excel للقراءة والاطّلاع.<br>• ملف JSON كامل للاسترجاع عند الحاجة.<br><br>احتفظ بهذا البريد في مكان آمن.</div>`,
+      attachments: [
+        { filename: `backup-${date}.xlsx`, content: xlsx.toString("base64") },
+        { filename: `backup-${date}.json`, content: json.toString("base64") },
+      ],
     });
     return res.ok ? "sent" : `error: ${res.error}`;
   } catch (e: any) {
@@ -41,19 +48,27 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const row = await createSnapshot(isCron ? "auto" : "manual");
-
-    // Email the Excel backup weekly (Friday) on cron, or on demand via ?email=1.
+    // Off-site email backup runs weekly (Friday) on cron, or on demand via ?email=1.
     const forceEmail = req.nextUrl.searchParams.get("email") === "1";
     const weekly = new Date().getDay() === 5; // Friday
+    const wantEmail = forceEmail || (isCron && weekly);
+
     let email: string | undefined;
-    if (forceEmail || (isCron && weekly)) {
-      email = await emailExcelBackup();
+    if (wantEmail) email = await emailBackup();
+
+    // Store a snapshot inside the database ONLY as a fallback — when the off-site
+    // email backup wasn't sent (not configured, failed, or this isn't an email
+    // run). Once email backups work, nothing heavy is written to the database.
+    let row: unknown = null;
+    if (email !== "sent") {
+      row = await createSnapshot(isCron ? "auto" : "manual");
     }
 
-    // If the off-site email backup was attempted but failed, alert admins.
+    // Keep admins informed when the off-site copy didn't go out.
     if (email && email.startsWith("error:")) {
-      await notifyAdmins("تعذّر إرسال النسخة الاحتياطية بالبريد", `فشل إرسال نسخة Excel الاحتياطية: ${email}`, "warning", "/settings").catch(() => {});
+      await notifyAdmins("تعذّر إرسال النسخة الاحتياطية بالبريد", `فشل الإرسال: ${email} — حُفظت نسخة داخل النظام بدلاً من ذلك.`, "warning", "/settings").catch(() => {});
+    } else if (wantEmail && email === "skipped") {
+      await notifyAdmins("النسخة الاحتياطية تُحفظ داخل النظام فقط", "لم يُضبط البريد (RESEND_API_KEY + BACKUP_EMAIL)؛ حُفظت النسخة داخل النظام. اضبط البريد لحفظها خارجياً وتقليل الاستهلاك.", "warning", "/settings").catch(() => {});
     }
 
     return NextResponse.json({ ok: true, backup: row, ...(email ? { email } : {}) });
