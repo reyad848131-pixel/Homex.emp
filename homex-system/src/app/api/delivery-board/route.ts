@@ -18,6 +18,10 @@ export const dynamic = "force-dynamic";
 function entryShape(q: any, locale: Locale = "ar") {
   const paid = roundMoney((q.payments || []).reduce((s: number, p: any) => s + p.amount, 0));
   const regionParts = [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean);
+  // The board is independent of the work board / schedule: show its own board_*
+  // values, falling back to the real delivery_* only until they are seeded.
+  const bDate = q.boardDate ?? q.deliveryDate;
+  const bLocation = q.boardLocation ?? q.deliveryLocation;
   return {
     id: q.id,
     quoteNumber: q.quoteNumber,
@@ -27,12 +31,12 @@ function entryShape(q: any, locale: Locale = "ar") {
     governorate: q.customer?.governorate || "",
     wilayat: q.customer?.wilayat || "",
     address: q.customer?.address || "",
-    region: q.deliveryLocation || regionParts.join(" – "),
-    deliveryDate: q.deliveryDate ? q.deliveryDate.toISOString() : null,
-    deliveryTime: q.deliveryTime || "",
-    deliveryDays: Math.max(1, q.deliveryDays || 1),
+    region: bLocation || regionParts.join(" – "),
+    deliveryDate: bDate ? bDate.toISOString() : null,
+    deliveryTime: q.boardTime ?? q.deliveryTime ?? "",
+    deliveryDays: Math.max(1, q.boardDays ?? q.deliveryDays ?? 1),
     deliveryStatus: q.deliveryStatus || "",
-    workNotes: q.workNotes || "",
+    workNotes: q.boardNotes ?? q.workNotes ?? "",
     status: q.status,
     itemCount: q._count?.items ?? 0,
     total: q.total,
@@ -101,8 +105,8 @@ export async function GET(req: NextRequest) {
       where: {
         onDeliveryBoard: true,
         OR: [
-          { deliveryDate: { gte: spanStart, lt: end } },
-          { deliveryDate: null },
+          { boardDate: { gte: spanStart, lt: end } },
+          { boardDate: null },
         ],
       },
       include: {
@@ -110,7 +114,7 @@ export async function GET(req: NextRequest) {
         payments: { select: { amount: true } },
         _count: { select: { items: true } },
       },
-      orderBy: [{ deliveryDate: "asc" }, { deliveryTime: "asc" }],
+      orderBy: [{ boardDate: "asc" }, { boardTime: "asc" }],
       take: 400,
     });
 

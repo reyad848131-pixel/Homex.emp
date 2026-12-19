@@ -6,10 +6,11 @@ import { boardEditorId, canEditBoard, DELIVERY_STATUSES } from "@/lib/delivery-b
 import { tmsg } from "@/lib/i18n-server";
 
 // Edit a delivery-board entry. Only the designated board editor (or an owner)
-// may write. Changes go straight onto the quotation — the delivery date/time,
-// location and notes are the real fields, so they sync to the schedule, the
-// work board and every other view. Adding / removing from the board and the
-// board-specific delivery status live here too.
+// may write. The board is a STANDALONE planning sheet: date/time/duration/
+// location/notes are saved to the board_* columns only, so they NEVER change the
+// real contract delivery date or anything the work board, delivery schedule or
+// reports read. Adding / removing from the board and the board-specific delivery
+// status live here too.
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -26,29 +27,48 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const body = await req.json().catch(() => ({}));
     const data: Record<string, unknown> = {};
 
-    if (typeof body.onDeliveryBoard === "boolean") data.onDeliveryBoard = body.onDeliveryBoard;
+    if (typeof body.onDeliveryBoard === "boolean") {
+      data.onDeliveryBoard = body.onDeliveryBoard;
+      // First time an order is placed on the board, seed its board_* planning
+      // fields from the real delivery_* values so it appears where it currently
+      // is. After that the board owns these fields and the real ones are frozen.
+      if (body.onDeliveryBoard === true) {
+        const cur = await prisma.quotation.findUnique({
+          where: { id },
+          select: { boardDate: true, deliveryDate: true, deliveryTime: true, deliveryDays: true, deliveryLocation: true, workNotes: true },
+        });
+        if (cur && cur.boardDate == null) {
+          if (body.deliveryDate === undefined && cur.deliveryDate) data.boardDate = cur.deliveryDate;
+          if (body.deliveryTime === undefined && cur.deliveryTime) data.boardTime = cur.deliveryTime;
+          if (body.deliveryDays === undefined && cur.deliveryDays) data.boardDays = cur.deliveryDays;
+          if (body.deliveryLocation === undefined && cur.deliveryLocation) data.boardLocation = cur.deliveryLocation;
+          if (body.workNotes === undefined && cur.workNotes) data.boardNotes = cur.workNotes;
+        }
+      }
+    }
 
+    // All of these write to the board_* columns ONLY — the real delivery_* fields
+    // (used by the work board, schedule and reports) are never touched here.
     if (body.deliveryDate !== undefined) {
       if (body.deliveryDate === null || body.deliveryDate === "") {
-        data.deliveryDate = null;
-        data.deliveryTime = null;
+        data.boardDate = null;
+        data.boardTime = null;
       } else {
         const d = new Date(body.deliveryDate);
         if (isNaN(d.getTime())) return NextResponse.json({ error: await tmsg("تاريخ غير صالح") }, { status: 400 });
-        data.deliveryDate = d;
-        data.deliveryDateEstimated = false;
+        data.boardDate = d;
       }
     }
-    if (body.deliveryTime !== undefined) data.deliveryTime = body.deliveryTime || null;
-    if (body.deliveryDays !== undefined) data.deliveryDays = Math.max(1, Math.min(14, parseInt(String(body.deliveryDays), 10) || 1));
-    if (body.deliveryLocation !== undefined) data.deliveryLocation = body.deliveryLocation || null;
-    if (body.workNotes !== undefined) data.workNotes = body.workNotes || null;
+    if (body.deliveryTime !== undefined) data.boardTime = body.deliveryTime || null;
+    if (body.deliveryDays !== undefined) data.boardDays = Math.max(1, Math.min(14, parseInt(String(body.deliveryDays), 10) || 1));
+    if (body.deliveryLocation !== undefined) data.boardLocation = body.deliveryLocation || null;
+    if (body.workNotes !== undefined) data.boardNotes = body.workNotes || null;
     if (body.deliveryStatus !== undefined) {
       const st = String(body.deliveryStatus || "");
       if (!(DELIVERY_STATUSES as readonly string[]).includes(st)) return NextResponse.json({ error: await tmsg("حالة غير صالحة") }, { status: 400 });
       data.deliveryStatus = st || null;
-      // Mirror a completed delivery onto the shared workflow so other screens agree.
-      if (st === "delivered") data.deliveredAt = new Date();
+      // The board is independent: a status change here does NOT touch the real
+      // deliveredAt / workflow that KPIs and other screens read.
     }
 
     if (Object.keys(data).length === 0) return NextResponse.json({ error: await tmsg("لا يوجد تغيير") }, { status: 400 });

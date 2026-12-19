@@ -35,12 +35,12 @@ export async function GET(req: NextRequest) {
     const daysInMonth = new Date(year, mon + 1, 0).getDate();
 
     const rows = await prisma.quotation.findMany({
-      where: { onDeliveryBoard: true, deliveryDate: { gte: start, lt: end } },
+      where: { onDeliveryBoard: true, boardDate: { gte: start, lt: end } },
       include: {
         customer: { select: { name: true, phone: true, phoneCode: true, governorate: true, wilayat: true } },
         payments: { select: { amount: true } },
       },
-      orderBy: [{ deliveryDate: "asc" }, { deliveryTime: "asc" }],
+      orderBy: [{ boardDate: "asc" }, { boardTime: "asc" }],
       take: 500,
     });
 
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
     const monthLabel = new Date(year, mon, 1).toLocaleDateString(en ? "en-GB" : "ar", { month: "long", year: "numeric" });
 
     const byDay: Record<number, typeof rows> = {};
-    for (const q of rows) { const d = new Date(q.deliveryDate as Date); (byDay[d.getDate()] ||= [] as any).push(q); }
+    for (const q of rows) { const d = new Date((q.boardDate ?? q.deliveryDate) as Date); (byDay[d.getDate()] ||= [] as any).push(q); }
 
     let body = "";
     for (let day = 1; day <= daysInMonth; day++) {
@@ -69,12 +69,13 @@ export async function GET(req: NextRequest) {
         const paid = roundMoney((q.payments || []).reduce((sum, p) => sum + p.amount, 0));
         const remaining = roundMoney(Math.max(q.total - paid, 0));
         const payLabel = q.total > 0 && paid >= q.total - 0.0005 ? D("مدفوع", "Paid") : paid > 0 ? D("جزئي", "Partial") : D("غير مدفوع", "Unpaid");
-        const region = q.deliveryLocation || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – ");
+        const region = (q.boardLocation ?? q.deliveryLocation) || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – ");
         body += `<tr${weekendCls}>`;
         if (i === 0) body += `<td class="wd" rowspan="${list.length}">${esc(weekday)}</td><td class="dt" rowspan="${list.length}">${day}/${mon + 1}</td>`;
-        body += `<td class="cust">${esc(displayName(q.customer?.name || "", locale))}<span>${esc(q.quoteNumber)}${q.deliveryTime ? " · " + esc(q.deliveryTime) : ""}</span></td>`;
+        const bTime = q.boardTime ?? q.deliveryTime;
+        body += `<td class="cust">${esc(displayName(q.customer?.name || "", locale))}<span>${esc(q.quoteNumber)}${bTime ? " · " + esc(bTime) : ""}</span></td>`;
         body += `<td>${esc(region)}</td><td class="num">${q.total.toFixed(3)}</td><td class="num">${remaining.toFixed(3)}</td>`;
-        body += `<td>${payLabel}</td><td>${q.deliveryStatus ? esc(STATUS[q.deliveryStatus]?.[en ? 1 : 0] || q.deliveryStatus) : ""}</td><td>${esc(q.workNotes)}</td></tr>`;
+        body += `<td>${payLabel}</td><td>${q.deliveryStatus ? esc(STATUS[q.deliveryStatus]?.[en ? 1 : 0] || q.deliveryStatus) : ""}</td><td>${esc(q.boardNotes ?? q.workNotes)}</td></tr>`;
       });
     }
 

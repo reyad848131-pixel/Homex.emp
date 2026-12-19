@@ -30,12 +30,12 @@ export async function GET(req: NextRequest) {
     const end = new Date(year, mon + 1, 1);
 
     const rows = await prisma.quotation.findMany({
-      where: { onDeliveryBoard: true, deliveryDate: { gte: start, lt: end } },
+      where: { onDeliveryBoard: true, boardDate: { gte: start, lt: end } },
       include: {
         customer: { select: { name: true, phone: true, phoneCode: true, governorate: true, wilayat: true } },
         payments: { select: { amount: true } },
       },
-      orderBy: [{ deliveryDate: "asc" }, { deliveryTime: "asc" }],
+      orderBy: [{ boardDate: "asc" }, { boardTime: "asc" }],
       take: 500,
     });
 
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3D3D3D" } };
 
     for (const q of rows) {
-      const d = q.deliveryDate ? new Date(q.deliveryDate) : null;
+      const d = (q.boardDate ?? q.deliveryDate) ? new Date((q.boardDate ?? q.deliveryDate) as Date) : null;
       const paid = roundMoney((q.payments || []).reduce((s, p) => s + p.amount, 0));
       const remaining = roundMoney(Math.max(q.total - paid, 0));
       const payLabel = q.total > 0 && paid >= q.total - 0.0005 ? D("مدفوع", "Paid") : paid > 0 ? D("مدفوع جزئياً", "Partial") : D("غير مدفوع", "Unpaid");
@@ -72,16 +72,16 @@ export async function GET(req: NextRequest) {
         day: d ? d.toLocaleDateString(en ? "en-GB" : "ar", { weekday: "long" }) : "",
         date: d ? `${d.getDate()}/${d.getMonth() + 1}` : "",
         customer: displayName(q.customer?.name || "", locale),
-        region: q.deliveryLocation || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – "),
+        region: (q.boardLocation ?? q.deliveryLocation) || [govLabel(q.customer?.governorate || "", locale), wilayatLabel(q.customer?.wilayat || "", locale)].filter(Boolean).join(" – "),
         number: q.quoteNumber,
         phone: `${q.customer?.phoneCode || ""} ${q.customer?.phone || ""}`.trim(),
-        time: q.deliveryTime || "",
+        time: (q.boardTime ?? q.deliveryTime) || "",
         total: q.total,
         paid,
         remaining,
         pay: payLabel,
         status: q.deliveryStatus ? (STATUS[q.deliveryStatus]?.[en ? 1 : 0] || q.deliveryStatus) : "",
-        notes: q.workNotes || "",
+        notes: (q.boardNotes ?? q.workNotes) || "",
       });
     }
     ws.eachRow((row) => row.eachCell((cell) => { cell.alignment = { horizontal: "center", vertical: "middle" }; cell.border = { bottom: { style: "thin", color: { argb: "FFDDDDDD" } } }; }));

@@ -358,11 +358,20 @@ model Quotation {
   expiryNotified Boolean  @default(false) @map("expiry_notified")
   followUpNotified Boolean @default(false) @map("follow_up_notified")
   workStatus    String?   @map("work_status")
-  // Monthly delivery board (a curated, one-editor organizational view). The
-  // board reuses deliveryDate/deliveryTime/deliveryLocation/workNotes so edits
-  // here sync everywhere; these two are board-specific.
+  // Monthly delivery board (محمد's board): a standalone, Excel-like planning
+  // sheet, FULLY INDEPENDENT of the work board / delivery schedule. Its
+  // date/time/duration/location/notes live in the board_* columns below and are
+  // never read or written by Work Orders, the delivery schedule, or reports — so
+  // rearranging the board never moves the real contract dates. The board_*
+  // columns are seeded once from the matching delivery_* values; every edit on
+  // the board after that touches only these columns.
   onDeliveryBoard Boolean @default(false) @map("on_delivery_board")
   deliveryStatus String?  @map("delivery_status") // booked | contacted | delivered | notified
+  boardDate     DateTime? @map("board_date")
+  boardTime     String?   @map("board_time")
+  boardDays     Int?      @map("board_days")
+  boardLocation String?   @map("board_location")
+  boardNotes    String?   @map("board_notes")
   // Delivery-schedule fields: assigned driver/team name and whether the
   // delivery appointment was confirmed with the customer.
   deliveryDriver String?  @map("delivery_driver")
@@ -435,6 +444,7 @@ model Quotation {
   @@index([boardMonth])
   @@index([boardGroupId])
   @@index([onDeliveryBoard, deliveryDate])
+  @@index([onDeliveryBoard, boardDate])
   @@index([workStatus, installDate])
   @@index([photoStatus])
   @@index([importBatch])

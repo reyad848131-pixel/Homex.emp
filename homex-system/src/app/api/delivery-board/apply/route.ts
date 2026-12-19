@@ -25,8 +25,10 @@ export async function POST(req: NextRequest) {
     let applied = 0;
     for (const e of entries) {
       if (!e.id) continue;
+      // The board is standalone: write the imported date to the board_* column,
+      // never to the real contract deliveryDate.
       const data: Record<string, unknown> = { onDeliveryBoard: true };
-      if (e.date) { const d = new Date(e.date); if (!isNaN(d.getTime())) { data.deliveryDate = d; data.deliveryDateEstimated = false; } }
+      if (e.date) { const d = new Date(e.date); if (!isNaN(d.getTime())) { data.boardDate = d; } }
       try { await prisma.quotation.update({ where: { id: e.id }, data }); applied++; } catch { /* skip a bad id */ }
     }
     await logAction(user.id, "delivery_board_import", "quotation", undefined, `applied ${applied}/${entries.length}`).catch(() => {});
