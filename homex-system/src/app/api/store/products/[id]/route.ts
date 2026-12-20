@@ -63,6 +63,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (CATEGORIES.includes(body.category)) data.category = body.category;
     if (UNITS.includes(body.unit)) data.unit = body.unit;
     if (body.minStock !== undefined) { const n = Number(body.minStock); data.minStock = isFinite(n) && n >= 0 ? n : 0; }
+    if (body.cost !== undefined) { const n = Number(body.cost); data.cost = isFinite(n) && n >= 0 ? n : 0; }
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
     if (body.barcode !== undefined) {
       const bc = String(body.barcode).trim();

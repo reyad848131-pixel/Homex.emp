@@ -142,6 +142,7 @@ model StoreProduct {
   location  String? // shelf / bin
   stock     Float   @default(0)
   minStock  Float   @default(0) @map("min_stock")
+  cost      Float   @default(0) // unit cost — drives stock value for management
   note      String?
   isActive  Boolean @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
@@ -176,6 +177,7 @@ model StoreMovement {
   delta     Float    // +in, -out, ± for a count correction
   balance   Float    // resulting stock after this movement
   workerId  String?  @map("worker_id") // who took it (for out)
+  supplier  String?  // supplier name (for in / receipts)
   reason    String?  // order ref / invoice no. / note
   byId      String?  @map("by_id")      // employee who performed it
   byName    String?  @map("by_name")

@@ -10,11 +10,11 @@ import { compressImage } from "@/components/production-spec";
 import { code128SVG } from "@/lib/barcode";
 import { cn } from "@/lib/utils";
 
-interface Movement { id: string; type: string; delta: number; balance: number; workerId: string | null; workerName: string | null; reason: string | null; byName: string | null; createdAt: string; }
+interface Movement { id: string; type: string; delta: number; balance: number; workerId: string | null; workerName: string | null; supplier: string | null; reason: string | null; byName: string | null; createdAt: string; }
 interface Photo { id: string; url: string; }
 interface Product {
   id: string; name: string; code: string | null; barcode: string; category: string; unit: string;
-  location: string | null; stock: number; minStock: number; note: string | null;
+  location: string | null; stock: number; minStock: number; cost: number; note: string | null;
   photos: Photo[]; movements: Movement[];
 }
 interface Worker { id: string; name: string; }
@@ -24,10 +24,10 @@ const UNITS = ["piece", "meter", "sheet", "kg", "carton", "box", "roll"];
 const CAT_KEY: Record<string, TranslationKey> = { fabric: "stcFabric", wood: "stcWood", foam: "stcFoam", accessory: "stcAccessory", other: "stcOther" };
 const UNIT_KEY: Record<string, TranslationKey> = { piece: "stuPiece", meter: "stuMeter", sheet: "stuSheet", kg: "stuKg", carton: "stuCarton", box: "stuBox", roll: "stuRoll" };
 const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/\.?0+$/, ""));
+const fmtMoney = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 export function ProductDetailClient({ id }: { id: string }) {
   const { t, dateLocale } = useI18n();
-  const toast = useToast();
   const router = useRouter();
   const [p, setP] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,11 +74,17 @@ export function ProductDetailClient({ id }: { id: string }) {
                   {p.code && <span className="font-mono-en">{p.code}</span>}
                   {p.location && <span className="inline-flex items-center gap-1 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded"><MapPin className="w-3.5 h-3.5" /> {p.location}</span>}
                 </div>
-                <div className="flex items-end gap-4 mt-3">
+                <div className="flex items-end gap-5 mt-3 flex-wrap">
                   <div>
                     <div className="font-mono-en font-black text-4xl leading-none">{fmtNum(p.stock)}</div>
                     <div className="text-xs text-gray-400 font-bold mt-1">{unit} {t("stAvailable")}</div>
                   </div>
+                  {p.cost > 0 && (
+                    <div>
+                      <div className="font-mono-en font-bold text-xl leading-none text-[#4a5740] dark:text-emerald-400">{fmtMoney(p.stock * p.cost)} <span className="text-xs text-gray-400">{t("stCurrency")}</span></div>
+                      <div className="text-xs text-gray-400 font-bold mt-1">{t("stValueLabel")}</div>
+                    </div>
+                  )}
                   <span className={cn("text-[11px] font-bold px-2.5 py-1 rounded-full mb-1",
                     low === "out" ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
                     : low === "low" ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
@@ -165,6 +171,7 @@ function MovementRow({ m, unit, dateLocale, t }: { m: Movement; unit: string; da
       <div className="text-xs text-gray-500 mt-1">
         {m.byName || "—"}
         {m.workerName ? ` · ${t("stForWorker")} ${m.workerName}` : ""}
+        {m.supplier ? ` · ${m.supplier}` : ""}
         {m.reason ? ` · ${m.reason}` : ""}
         <span className="text-gray-400"> · {t("stStock")} <span className="font-mono-en">{fmtNum(m.balance)}</span></span>
       </div>
@@ -178,6 +185,7 @@ function ActionSheet({ mode, product, workers, unit, onClose, onDone, t }: {
   const toast = useToast();
   const [qty, setQty] = useState(mode === "count" ? String(product.stock) : "1");
   const [workerId, setWorkerId] = useState("");
+  const [supplier, setSupplier] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -192,6 +200,7 @@ function ActionSheet({ mode, product, workers, unit, onClose, onDone, t }: {
     const body: Record<string, unknown> = { type: mode, reason };
     if (mode === "count") body.actual = n; else body.qty = n;
     if (mode === "out" && workerId) body.workerId = workerId;
+    if (mode === "in" && supplier.trim()) body.supplier = supplier.trim();
     const res = await fetch(`/api/store/products/${product.id}/movement`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
     if (res?.ok) { toast.success(mode === "out" ? t("stDoneIssue") : mode === "in" ? t("stDoneReceive") : t("stDoneCount")); onDone(); return; }
@@ -226,6 +235,12 @@ function ActionSheet({ mode, product, workers, unit, onClose, onDone, t }: {
             </select>
           </div>
         )}
+        {mode === "in" && (
+          <div className="mb-4">
+            <label className="text-xs font-bold text-gray-500 block mb-1.5">{t("stSupplier")}</label>
+            <input value={supplier} onChange={(e) => setSupplier(e.target.value)} className="field w-full" />
+          </div>
+        )}
         {mode !== "count" && (
           <div className="mb-4">
             <label className="text-xs font-bold text-gray-500 block mb-1.5">{mode === "in" ? t("stInvoiceRef") : t("stReason")}</label>
@@ -244,7 +259,7 @@ function ActionSheet({ mode, product, workers, unit, onClose, onDone, t }: {
 
 function EditForm({ p, onDone, onDeleted, t }: { p: Product; onDone: () => void; onDeleted: () => void; t: (k: TranslationKey) => string }) {
   const toast = useToast();
-  const [f, setF] = useState({ name: p.name, code: p.code || "", barcode: p.barcode, category: p.category, unit: p.unit, location: p.location || "", minStock: String(p.minStock), note: p.note || "" });
+  const [f, setF] = useState({ name: p.name, code: p.code || "", barcode: p.barcode, category: p.category, unit: p.unit, location: p.location || "", minStock: String(p.minStock), cost: String(p.cost || 0), note: p.note || "" });
   const [photos, setPhotos] = useState<Photo[]>(p.photos);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -288,6 +303,7 @@ function EditForm({ p, onDone, onDeleted, t }: { p: Product; onDone: () => void;
         <EL label={t("stUnit")}><select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} className="field w-full">{UNITS.map((u) => <option key={u} value={u}>{t(UNIT_KEY[u])}</option>)}</select></EL>
         <EL label={t("stLocation")}><input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} className="field w-full" /></EL>
         <EL label={t("stMinStock")}><input type="number" min="0" step="any" value={f.minStock} onChange={(e) => setF({ ...f, minStock: e.target.value })} className="field w-full font-mono-en" /></EL>
+        <EL label={t("stCost")}><input type="number" min="0" step="any" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} className="field w-full font-mono-en" /></EL>
       </div>
 
       {/* Photos */}

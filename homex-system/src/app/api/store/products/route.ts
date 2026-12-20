@@ -3,6 +3,7 @@ import { getAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canUseStore } from "@/lib/store-access";
 import { randomBarcode, isCode128B } from "@/lib/barcode";
+import { roundMoney } from "@/lib/utils";
 import { tmsg } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
@@ -35,23 +36,33 @@ export async function GET(req: NextRequest) {
     const rows = products.map((p) => ({
       id: p.id, name: p.name, code: p.code, barcode: p.barcode, category: p.category,
       unit: p.unit, location: p.location, stock: p.stock, minStock: p.minStock,
+      cost: p.cost, value: roundMoney(p.stock * p.cost),
       low: p.stock <= 0 ? "out" : p.stock <= p.minStock ? "low" : "ok",
       photo: p.photos[0]?.url || null,
     }));
 
-    if (sp.get("summary") === "1") {
-      return NextResponse.json({
-        total: rows.length,
-        out: rows.filter((r) => r.low === "out").length,
-        low: rows.filter((r) => r.low === "low").length,
-      });
-    }
+    // Global summary (always over ALL products, independent of filters).
+    const summary = {
+      total: rows.length,
+      out: rows.filter((r) => r.low === "out").length,
+      low: rows.filter((r) => r.low === "low").length,
+      value: roundMoney(rows.reduce((s, r) => s + r.value, 0)),
+    };
+    if (sp.get("summary") === "1") return NextResponse.json(summary);
+
     const q = (sp.get("q") || "").trim().toLowerCase();
     const filter = sp.get("filter"); // low | out
+    const category = sp.get("category"); // one of CATEGORIES, or "all"
+    const sort = sp.get("sort") || "name"; // name | low | stock | value
     let out = rows;
     if (q) out = out.filter((r) => r.name.toLowerCase().includes(q) || (r.code || "").toLowerCase().includes(q) || r.barcode.includes(q));
+    if (category && category !== "all" && CATEGORIES.includes(category)) out = out.filter((r) => r.category === category);
     if (filter === "low") out = out.filter((r) => r.low !== "ok");
-    return NextResponse.json({ products: out });
+    const rank: Record<string, number> = { out: 0, low: 1, ok: 2 };
+    if (sort === "low") out = [...out].sort((a, b) => (rank[a.low] - rank[b.low]) || a.name.localeCompare(b.name));
+    else if (sort === "stock") out = [...out].sort((a, b) => b.stock - a.stock);
+    else if (sort === "value") out = [...out].sort((a, b) => b.value - a.value);
+    return NextResponse.json({ products: out, summary });
   } catch (e) {
     console.error("API error [/api/store/products] GET:", e);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
@@ -92,6 +103,7 @@ export async function POST(req: NextRequest) {
         location: typeof body.location === "string" && body.location.trim() ? body.location.trim().slice(0, 60) : null,
         stock: num(body.stock),
         minStock: num(body.minStock),
+        cost: num(body.cost),
         note: typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 500) : null,
       },
     });

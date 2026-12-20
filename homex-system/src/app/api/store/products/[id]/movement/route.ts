@@ -48,6 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         data: {
           productId: id, type, delta, balance,
           workerId: type === "out" && typeof body.workerId === "string" && body.workerId ? body.workerId : null,
+          supplier: type === "in" && typeof body.supplier === "string" && body.supplier.trim() ? body.supplier.trim().slice(0, 120) : null,
           reason: typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 300) : null,
           byId: user.id, byName: user.name || null,
         },
