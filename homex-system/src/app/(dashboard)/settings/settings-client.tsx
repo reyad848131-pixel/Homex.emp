@@ -560,7 +560,9 @@ export default function SettingsClient() {
           <h2 className="text-base font-bold mb-1">{t("wdaTitle")}</h2>
           <p className="text-xs text-gray-400 mb-4">{t("wdaHint")}</p>
           {(() => {
-            const MANAGER_ROLES = ["admin", "ceo", "manager"];
+            // Roles that always have document access (mirror WORKER_DOCS_OWNER_ROLES):
+            // managers + the accountant, who does the worker HR data entry.
+            const MANAGER_ROLES = ["admin", "ceo", "manager", "accountant"];
             let ids: string[] = [];
             try { const a = JSON.parse(settings.worker_docs_access || "[]"); if (Array.isArray(a)) ids = a.filter((x) => typeof x === "string"); } catch { /* ignore */ }
             const toggle = (id: string) => {
