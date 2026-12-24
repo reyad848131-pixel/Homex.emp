@@ -130,6 +130,7 @@ export default function QuoteDetailClient({
   const [payRef, setPayRef] = useState("");
   const [payNotes, setPayNotes] = useState("");
   const [paying, setPaying] = useState(false);
+  const [deletingPayId, setDeletingPayId] = useState<string | null>(null);
   const [showStatusDialog, setShowStatusDialog] = useState<"approved" | "declined" | "revised" | null>(null);
   const [statusComment, setStatusComment] = useState("");
   const [creatingInvoice, setCreatingInvoice] = useState(false);
@@ -461,6 +462,26 @@ export default function QuoteDetailClient({
     } catch {
       toast.error(t("serverConnectionError"));
     } finally { setPaying(false); }
+  };
+
+  // Delete a mistaken / duplicated payment (managers + accountant). Confirmed
+  // first, and the deletion is recorded server-side in the activity log.
+  const handleDeletePayment = async (id: string) => {
+    if (!q) return;
+    if (!confirm(t("qdDeletePaymentConfirm"))) return;
+    setDeletingPayId(id);
+    try {
+      const res = await fetch(`/api/payments/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setQ((prev) => prev ? { ...prev, payments: prev.payments.filter((p) => p.id !== id) } : prev);
+        toast.success(t("qdPaymentDeleted"));
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.error || t("operationFailed"));
+      }
+    } catch {
+      toast.error(t("serverConnectionError"));
+    } finally { setDeletingPayId(null); }
   };
 
   if (!q) return <div className="text-center py-20 text-red-500">{t("quoteNotFound")}</div>;
@@ -1011,11 +1032,21 @@ export default function QuoteDetailClient({
                             <td className="py-2 text-gray-500 text-xs">{p.recorder.name}</td>
                             <td className="py-2 font-mono-en text-gray-400 text-xs">{new Date(p.paidAt).toLocaleDateString(dateLocale)}</td>
                             <td className="py-2">
-                              <a href={`/api/payments/${p.id}/pdf`} target="_blank" rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900" title={t("receiptLabel")}>
-                                <Receipt className="w-3.5 h-3.5" />
-                                {t("receiptLabel")}
-                              </a>
+                              <div className="flex items-center gap-3">
+                                <a href={`/api/payments/${p.id}/pdf`} target="_blank" rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-900" title={t("receiptLabel")}>
+                                  <Receipt className="w-3.5 h-3.5" />
+                                  {t("receiptLabel")}
+                                </a>
+                                {canManageMoney && (
+                                  <button type="button" onClick={() => handleDeletePayment(p.id)} disabled={deletingPayId === p.id}
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-700 disabled:opacity-40"
+                                    title={t("qdDeletePayment")}>
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    {t("qdDeletePayment")}
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}
